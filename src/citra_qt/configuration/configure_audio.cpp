@@ -71,6 +71,7 @@ void ConfigureAudio::SetConfiguration() {
     SetInputDeviceFromDeviceID();
 
     ui->bypass_audio_effects->setChecked(Settings::values.bypass_audio_effects.GetValue());
+    ui->audio_buffer_spinbox->setValue(Settings::values.audio_buffer_samples.GetValue());
     ui->toggle_dsp_lle_jit->setChecked(Settings::values.enable_dsp_lle_jit.GetValue());
     ui->toggle_audio_stretching->setChecked(Settings::values.enable_audio_stretching.GetValue());
     ui->toggle_realtime_audio->setChecked(Settings::values.enable_realtime_audio.GetValue());
@@ -196,6 +197,7 @@ void ConfigureAudio::ApplyConfiguration() {
             static_cast<AudioCore::SinkType>(ui->output_type_combo_box->currentData().toUInt());
         Settings::values.output_device = ui->output_device_combo_box->currentText().toStdString();
         Settings::values.bypass_audio_effects = ui->bypass_audio_effects->isChecked();
+        Settings::values.audio_buffer_samples = ui->audio_buffer_spinbox->value();
         Settings::values.input_type =
             static_cast<AudioCore::InputType>(ui->input_type_combo_box->currentData().toUInt());
         Settings::values.input_device = ui->input_device_combo_box->currentText().toStdString();
@@ -252,6 +254,8 @@ void ConfigureAudio::SetupPerGameUI() {
     ui->output_device_combo_box->setVisible(false);
     ui->output_device_label->setVisible(false);
     ui->bypass_audio_effects->setVisible(false);
+    ui->audio_buffer_label->setVisible(false);
+    ui->audio_buffer_spinbox->setVisible(false);
     ui->input_type_label->setVisible(false);
     ui->input_type_combo_box->setVisible(false);
     ui->input_device_label->setVisible(false);

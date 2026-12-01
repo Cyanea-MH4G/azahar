@@ -77,7 +77,9 @@ CubebSink::CubebSink(std::string_view target_device_name) : impl(std::make_uniqu
     }
 
     auto stream_err = cubeb_stream_init(impl->ctx, &impl->stream, "AzaharAudio", nullptr, nullptr,
-                                        output_device, &params, std::max(512u, minimum_latency),
+                                        output_device, &params,
+                                        std::max(static_cast<u32>(Settings::values.audio_buffer_samples.GetValue()),
+                                                 minimum_latency),
                                         &Impl::DataCallback, &Impl::StateCallback, impl.get());
     if (stream_err != CUBEB_OK) {
         switch (stream_err) {

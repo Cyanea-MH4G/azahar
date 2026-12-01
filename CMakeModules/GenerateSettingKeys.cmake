@@ -12,6 +12,7 @@ foreach(KEY IN ITEMS
     "use_fastinterp"
     "cpu_clock_percentage"
     "vblank_rate"
+    "audio_buffer_samples"
     "is_new_3ds"
     "lle_applets"
     "deterministic_async_operations"

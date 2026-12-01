@@ -688,6 +688,9 @@ struct Values {
     SwitchableSetting<float, true> volume{1.f, 0.f, 1.f, Keys::volume};
     Setting<AudioCore::SinkType> output_type{AudioCore::SinkType::Auto, Keys::output_type};
     Setting<std::string> output_device{"Auto", Keys::output_device};
+    // Smallest audio output buffer, in samples at the native rate (32728 Hz). 512 = about 15.6 ms
+    // (the original value). Smaller values lower the audio latency but may cause crackling.
+    Setting<s32, true> audio_buffer_samples{512, 64, 4096, Keys::audio_buffer_samples};
 #ifdef ENABLE_QT
     Setting<bool> bypass_audio_effects{false, Keys::bypass_audio_effects};
 #endif

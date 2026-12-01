@@ -298,6 +298,21 @@ This would ban both their forum username and their IP address.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling when the PC is busy. Takes effect from the next game start.</source>
+        <translation>音の出力に一度に渡す音の最小量（3DSの周波数 32728Hz でのサンプル数）。標準は 512（約16ms）です。小さくすると音の遅延が減りますが、PCが忙しいときに音が途切れることがあります。次にゲームを起動したときから反映されます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>Audio Buffer Size</source>
+        <translation>オーディオバッファのサイズ</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source> samples</source>
+        <translation> サンプル</translation>
+    </message>
+    <message>
         <location filename="../../src/citra_qt/configuration/configure_audio.ui" line="117"/>
         <source>Use global volume</source>
         <translation>グローバル音量を使用します</translation>
@@ -362,6 +377,21 @@ This would ban both their forum username and their IP address.</source>
         <location filename="../../src/citra_qt/configuration/configure_audio.cpp" line="36"/>
         <source>Auto</source>
         <translation>自動</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling when the PC is busy. Takes effect from the next game start.</source>
+        <translation>音の出力に一度に渡す音の最小量です（3DS のサンプリングレート 32728Hz でのサンプル数）。512（約16ミリ秒）が標準です。小さくすると音の遅延が減りますが、PC が忙しいときに音が途切れることがあります。次にゲームを起動したときから反映されます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>Audio Buffer Size</source>
+        <translation>オーディオバッファサイズ</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source> samples</source>
+        <translation> サンプル</translation>
     </message>
 </context>
 <context>

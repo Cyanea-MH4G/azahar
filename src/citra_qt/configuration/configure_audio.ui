@@ -103,6 +103,38 @@
           </property>
          </widget>
         </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="audio_buffer_label">
+          <property name="toolTip">
+           <string>The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling when the PC is busy. Takes effect from the next game start.</string>
+          </property>
+          <property name="text">
+           <string>Audio Buffer Size</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QSpinBox" name="audio_buffer_spinbox">
+          <property name="toolTip">
+           <string>The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling when the PC is busy. Takes effect from the next game start.</string>
+          </property>
+          <property name="suffix">
+           <string> samples</string>
+          </property>
+          <property name="minimum">
+           <number>64</number>
+          </property>
+          <property name="maximum">
+           <number>4096</number>
+          </property>
+          <property name="singleStep">
+           <number>64</number>
+          </property>
+          <property name="value">
+           <number>512</number>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
       <item>
