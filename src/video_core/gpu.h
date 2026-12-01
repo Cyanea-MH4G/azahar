@@ -36,7 +36,7 @@ class EmuWindow;
 namespace VideoCore {
 
 /// Measured on hardware to be 2240568 timer cycles or 4481136 ARM11 cycles
-constexpr u64 FRAME_TICKS = 4481136ull;
+constexpr u64 FRAME_TICKS = 2240568ull;
 
 class GraphicsDebugger;
 class RendererBase;
