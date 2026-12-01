@@ -49,7 +49,7 @@ macro(generate_build_info)
     # Set build version
     set(REPO_NAME "")
     set(BUILD_VERSION "0")
-    set(BUILD_FULLNAME "${GIT_SHORT_REV}")
+    set(BUILD_FULLNAME "2127.1 - 120fps")
     if (NOT DEFINED GIT_TAG)
         if ((DEFINED ENV{CI} AND DEFINED ENV{GITHUB_ACTIONS}))
             if ($ENV{GITHUB_REF_TYPE} STREQUAL "tag")
