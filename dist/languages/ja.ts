@@ -1361,6 +1361,21 @@ Would you like to ignore the error and continue?</source>
         <translation>ターボ制限:</translation>
     </message>
     <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>How often the 3DS screen refreshes (VBlank). 60Hz matches real hardware. Higher rates are meant to be used together with a cheat that raises the game&apos;s own frame rate cap. If the game cannot keep up, also raise Debug → CPU Clock Speed.</source>
+        <translation>3DSの画面の更新回数(VBlank)。60Hzが実機と同じです。120Hz以上は、ゲーム側のfps上限を上げるチートと組み合わせて使います。足りないときは デバッグ → CPU周波数 も上げてください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Screen Refresh Rate (VBlank):</source>
+        <translation>画面の更新レート (VBlank):</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>60Hz (Default)</source>
+        <translation>60Hz (標準)</translation>
+    </message>
+    <message>
         <location filename="../../src/citra_qt/configuration/configure_general.ui" line="259"/>
         <source>Screenshots</source>
         <translation>スクリーンショット</translation>

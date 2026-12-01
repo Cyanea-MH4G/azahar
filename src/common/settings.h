@@ -514,6 +514,9 @@ struct Values {
     Setting<bool> use_cpu_jit{true, Keys::use_cpu_jit};
     Setting<bool> use_fastinterp{true, Keys::use_fastinterp};
     SwitchableSetting<s32, true> cpu_clock_percentage{100, 5, 400, Keys::cpu_clock_percentage};
+    // VBlank (screen refresh) rate in Hz. 60 = original 3DS (59.83 Hz). Higher values let games that
+    // measure their own frame time (e.g. Monster Hunter 4G with an fps cap cheat) render more frames.
+    Setting<s32, true> vblank_rate{60, 60, 360, Keys::vblank_rate};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

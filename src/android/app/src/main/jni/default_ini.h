@@ -13,6 +13,7 @@ namespace DefaultINI {
 // documenting (people can contribute documentation if they care), or some other explained reason
 constexpr std::array android_config_omitted_keys = {
     Settings::Keys::enable_gamemode,
+    Settings::Keys::vblank_rate, // Desktop-only experimental setting
     Settings::Keys::use_custom_storage,
     Settings::Keys::init_time_offset,
     Settings::Keys::physical_device,

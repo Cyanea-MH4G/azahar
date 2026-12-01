@@ -493,6 +493,7 @@ void QtConfig::ReadCoreValues() {
     ReadGlobalSetting(Settings::values.cpu_clock_percentage);
 
     if (global) {
+        ReadBasicSetting(Settings::values.vblank_rate);
         ReadBasicSetting(Settings::values.use_cpu_jit);
         ReadBasicSetting(Settings::values.use_fastinterp);
         ReadBasicSetting(Settings::values.delay_start_for_lle_modules);
@@ -1099,6 +1100,7 @@ void QtConfig::SaveCoreValues() {
     WriteGlobalSetting(Settings::values.cpu_clock_percentage);
 
     if (global) {
+        WriteBasicSetting(Settings::values.vblank_rate);
         WriteBasicSetting(Settings::values.use_cpu_jit);
         WriteBasicSetting(Settings::values.use_fastinterp);
         WriteBasicSetting(Settings::values.delay_start_for_lle_modules);

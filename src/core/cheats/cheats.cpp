@@ -3,6 +3,8 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #include <fstream>
+#include <string>
+#include <string_view>
 #include <functional>
 #include <fmt/format.h>
 #include "common/file_util.h"
@@ -103,13 +105,42 @@ void CheatEngine::LoadCheatFile(u64 title_id) {
     }
 }
 
+// True if the cheat's comments (lines starting with "*" in the cheat file, like "*citra_enabled")
+// contain a line equal to tag. Used for "*turbo_on" / "*turbo_off".
+static bool HasCommentLine(const std::string& comments, std::string_view tag) {
+    std::size_t pos = 0;
+    while (pos <= comments.size()) {
+        std::size_t end = comments.find('\n', pos);
+        if (end == std::string::npos) {
+            end = comments.size();
+        }
+        std::string_view line(comments.data() + pos, end - pos);
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
+            line.remove_suffix(1);
+        }
+        if (line == tag) {
+            return true;
+        }
+        pos = end + 1;
+    }
+    return false;
+}
+
 void CheatEngine::RunCallback([[maybe_unused]] std::uintptr_t user_data, s64 cycles_late) {
     {
+        const bool turbo = turbo_active.load();
         std::shared_lock lock{cheats_list_mutex};
         for (const auto& cheat : cheats_list) {
-            if (cheat->IsEnabled()) {
-                cheat->Execute(system, process_id);
+            if (!cheat->IsEnabled()) {
+                continue;
             }
+            const std::string comments = cheat->GetComments();
+            const bool turbo_only = HasCommentLine(comments, "turbo_on");
+            const bool normal_only = HasCommentLine(comments, "turbo_off");
+            if ((turbo_only && !turbo) || (normal_only && turbo)) {
+                continue;
+            }
+            cheat->Execute(system, process_id);
         }
     }
     system.CoreTiming().ScheduleEvent(run_interval_ticks - cycles_late, event);

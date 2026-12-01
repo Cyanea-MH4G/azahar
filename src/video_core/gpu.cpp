@@ -2,9 +2,11 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include "common/archives.h"
 #include "common/hacks/hack_manager.h"
 #include "common/microprofile.h"
+#include "common/settings.h"
 #include "core/core.h"
 #include "core/core_timing.h"
 #include "core/hle/service/gsp/gsp_gpu.h"
@@ -83,6 +85,13 @@ public:
     }
 };
 
+// VBlank period in ARM11 ticks for the configured screen refresh rate (Settings::values.vblank_rate).
+// 60 Hz = FRAME_TICKS (the real 3DS rate, 59.83 Hz). 120 Hz halves the period, and so on.
+static u64 GetVBlankTicks() {
+    const s64 rate = std::clamp<s64>(Settings::values.vblank_rate.GetValue(), 60, 360);
+    return FRAME_TICKS * 60 / static_cast<u64>(rate);
+}
+
 MICROPROFILE_DEFINE(GPU_DisplayTransfer, "GPU", "DisplayTransfer", MP_RGB(100, 100, 255));
 MICROPROFILE_DEFINE(GPU_CmdlistProcessing, "GPU", "Cmdlist Processing", MP_RGB(100, 255, 100));
 
@@ -93,7 +102,7 @@ GPU::GPU(Core::System& system, Frontend::EmuWindow& emu_window,
     impl->vblank_event = impl->timing.RegisterEvent(
         "GPU::VBlankCallback",
         [this](uintptr_t user_data, s64 cycles_late) { VBlankCallback(user_data, cycles_late); });
-    impl->timing.ScheduleEvent(FRAME_TICKS, impl->vblank_event);
+    impl->timing.ScheduleEvent(GetVBlankTicks(), impl->vblank_event);
 
     // Bind the rasterizer to the PICA GPU
     impl->pica.BindRasterizer(impl->rasterizer);
@@ -572,7 +581,7 @@ void GPU::VBlankCallback(std::uintptr_t user_data, s64 cycles_late) {
     impl->renderer->SwapBuffers();
 
     // Reschedule recurrent event
-    impl->timing.ScheduleEvent(FRAME_TICKS - cycles_late, impl->vblank_event);
+    impl->timing.ScheduleEvent(GetVBlankTicks() - cycles_late, impl->vblank_event);
 }
 
 void GPU::RecreateRenderer(Frontend::EmuWindow& emu_window, Frontend::EmuWindow* secondary_window) {

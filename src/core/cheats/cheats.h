@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <shared_mutex>
@@ -54,6 +55,13 @@ public:
         return process_id;
     }
 
+    /// Tells the engine whether turbo mode is on. An enabled cheat with a "*turbo_on" line in the
+    /// cheat file runs only while turbo is on, and one with a "*turbo_off" line runs only while
+    /// turbo is off (written like "*citra_enabled"). Other cheats are not affected.
+    void SetTurboActive(bool active) {
+        turbo_active = active;
+    }
+
 private:
     /// The cheat execution callback.
     void RunCallback(std::uintptr_t user_data, s64 cycles_late);
@@ -63,6 +71,7 @@ private:
     Core::TimingEventType* event;
     std::optional<u64> loaded_title_id;
     u32 process_id = 0xFFFFFFFF;
+    std::atomic<bool> turbo_active{false};
     std::vector<std::shared_ptr<CheatBase>> cheats_list;
     mutable std::shared_mutex cheats_list_mutex;
 };
