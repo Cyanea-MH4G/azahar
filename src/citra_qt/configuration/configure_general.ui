@@ -313,6 +313,66 @@
           </layout>
          </widget>
         </item>
+        <item>
+         <widget class="QWidget" name="turbo_vblank_rate_layout" native="true">
+          <property name="toolTip">
+           <string>Screen refresh rate (VBlank) used while turbo is on. A frame is presented on every VBlank, so a high rate can keep turbo from going above 100%. 60Hz is recommended. Below 60Hz only works with games that measure their own frame time (e.g. Monster Hunter 4G).</string>
+          </property>
+          <layout class="QHBoxLayout" name="turbo_vblank_rate_layout_inner">
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="turbo_vblank_rate_label">
+             <property name="text">
+              <string>Turbo Refresh Rate (VBlank):</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QSpinBox" name="turbo_vblank_rate_spinbox">
+             <property name="suffix">
+              <string notr="true">Hz</string>
+             </property>
+             <property name="minimum">
+              <number>30</number>
+             </property>
+             <property name="maximum">
+              <number>360</number>
+             </property>
+             <property name="singleStep">
+              <number>10</number>
+             </property>
+             <property name="value">
+              <number>60</number>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="turbo_vblank_rate_spacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>40</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>

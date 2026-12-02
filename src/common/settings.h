@@ -517,6 +517,9 @@ struct Values {
     // VBlank (screen refresh) rate in Hz. 60 = original 3DS (59.83 Hz). Higher values let games that
     // measure their own frame time (e.g. Monster Hunter 4G with an fps cap cheat) render more frames.
     Setting<s32, true> vblank_rate{60, 60, 360, Keys::vblank_rate};
+    // VBlank rate used while turbo is on. Each VBlank presents a frame, so a high rate can keep
+    // turbo from going above 100%. Below 60 is only for games that measure their own frame time.
+    Setting<s32, true> turbo_vblank_rate{60, 30, 360, Keys::turbo_vblank_rate};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,
@@ -765,6 +768,11 @@ static inline void ResetTemporaryFrameLimit() {
 }
 static inline double GetFrameLimit() {
     return is_temporary_frame_limit ? temporary_frame_limit : values.frame_limit.GetValue();
+}
+// The temporary frame limit is only used while turbo is on.
+static inline s32 GetActiveVBlankRate() {
+    return is_temporary_frame_limit ? values.turbo_vblank_rate.GetValue()
+                                    : values.vblank_rate.GetValue();
 }
 
 } // namespace Settings

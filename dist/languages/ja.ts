@@ -1406,6 +1406,16 @@ Would you like to ignore the error and continue?</source>
         <translation>60Hz (標準)</translation>
     </message>
     <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Screen refresh rate (VBlank) used while turbo is on. A frame is presented on every VBlank, so a high rate can keep turbo from going above 100%. 60Hz is recommended. Below 60Hz only works with games that measure their own frame time (e.g. Monster Hunter 4G).</source>
+        <translation>ターボ中に使う画面の更新レート(VBlank)。VBlankごとに画面を出すので、高いとターボで100%を超えられないことがあります。60Hzがおすすめです。60Hz未満は、経過時間でゲームが進むソフト(MH4G など)向けです。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Turbo Refresh Rate (VBlank):</source>
+        <translation>ターボ時の更新レート (VBlank):</translation>
+    </message>
+    <message>
         <location filename="../../src/citra_qt/configuration/configure_general.ui" line="259"/>
         <source>Screenshots</source>
         <translation>スクリーンショット</translation>

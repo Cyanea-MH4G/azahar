@@ -3023,6 +3023,7 @@ void GMainWindow::ReloadTurbo() {
     } else {
         Settings::is_temporary_frame_limit = false;
     }
+    // The VBlank rate follows Settings::GetActiveVBlankRate() (turbo_vblank_rate) from the next VBlank.
 
     UpdateStatusBar();
 }

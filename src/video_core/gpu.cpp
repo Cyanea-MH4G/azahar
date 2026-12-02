@@ -85,10 +85,11 @@ public:
     }
 };
 
-// VBlank period in ARM11 ticks for the configured screen refresh rate (Settings::values.vblank_rate).
+// VBlank period in ARM11 ticks for the configured screen refresh rate (vblank_rate, or
+// turbo_vblank_rate while turbo is on).
 // 60 Hz = FRAME_TICKS (the real 3DS rate, 59.83 Hz). 120 Hz halves the period, and so on.
 static u64 GetVBlankTicks() {
-    const s64 rate = std::clamp<s64>(Settings::values.vblank_rate.GetValue(), 60, 360);
+    const s64 rate = std::clamp<s64>(Settings::GetActiveVBlankRate(), 30, 360);
     return FRAME_TICKS * 60 / static_cast<u64>(rate);
 }
 
