@@ -85,6 +85,22 @@ void ConfigureGeneral::SetConfiguration() {
             QStringLiteral("%1%").arg(Settings::values.turbo_limit.GetValue()));
         ui->vblank_rate_spinbox->setValue(Settings::values.vblank_rate.GetValue());
         ui->turbo_vblank_rate_spinbox->setValue(Settings::values.turbo_vblank_rate.GetValue());
+        ui->keyboard_clock_group->setChecked(Settings::values.keyboard_clock_enabled.GetValue());
+        ui->keyboard_clock_title_id->setText(
+            QStringLiteral("%1").arg(Settings::values.keyboard_clock_title_id.GetValue(), 16, 16,
+                                     QLatin1Char('0')).toUpper());
+        ui->keyboard_clock_address->setText(
+            QStringLiteral("%1").arg(Settings::values.keyboard_clock_address.GetValue(), 8, 16,
+                                     QLatin1Char('0')).toUpper());
+        ui->keyboard_clock_use_pointer->setChecked(
+            Settings::values.keyboard_clock_use_pointer.GetValue());
+        ui->keyboard_clock_offset->setText(
+            QStringLiteral("%1").arg(Settings::values.keyboard_clock_offset.GetValue(), 0, 16)
+                .toUpper());
+        ui->keyboard_clock_open_value->setValue(
+            Settings::values.keyboard_clock_open_value.GetValue());
+        ui->keyboard_clock_percentage->setValue(
+            Settings::values.keyboard_clock_percentage.GetValue());
 
         ui->toggle_check_exit->setChecked(UISettings::values.confirm_before_closing.GetValue());
         ui->toggle_background_pause->setChecked(
@@ -182,6 +198,23 @@ void ConfigureGeneral::ApplyConfiguration() {
     if (Settings::IsConfiguringGlobal()) {
         Settings::values.vblank_rate = ui->vblank_rate_spinbox->value();
         Settings::values.turbo_vblank_rate = ui->turbo_vblank_rate_spinbox->value();
+        Settings::values.keyboard_clock_enabled = ui->keyboard_clock_group->isChecked();
+        bool ok = false;
+        const u64 title_id = ui->keyboard_clock_title_id->text().trimmed().toULongLong(&ok, 16);
+        if (ok) {
+            Settings::values.keyboard_clock_title_id = title_id;
+        }
+        const u32 address = ui->keyboard_clock_address->text().trimmed().toUInt(&ok, 16);
+        if (ok) {
+            Settings::values.keyboard_clock_address = address;
+        }
+        Settings::values.keyboard_clock_use_pointer = ui->keyboard_clock_use_pointer->isChecked();
+        const u32 offset = ui->keyboard_clock_offset->text().trimmed().toUInt(&ok, 16);
+        if (ok) {
+            Settings::values.keyboard_clock_offset = offset;
+        }
+        Settings::values.keyboard_clock_open_value = ui->keyboard_clock_open_value->value();
+        Settings::values.keyboard_clock_percentage = ui->keyboard_clock_percentage->value();
         UISettings::values.confirm_before_closing = ui->toggle_check_exit->isChecked();
         UISettings::values.pause_when_in_background = ui->toggle_background_pause->isChecked();
         UISettings::values.mute_when_in_background = ui->toggle_background_mute->isChecked();
@@ -221,6 +254,7 @@ void ConfigureGeneral::SetupPerGameUI() {
     ui->turbo_limit->setVisible(false);
     ui->vblank_rate_layout->setVisible(false);
     ui->turbo_vblank_rate_layout->setVisible(false);
+    ui->keyboard_clock_group->setVisible(false);
     ui->general_group->setVisible(false);
     ui->button_reset_defaults->setVisible(false);
     ui->toggle_gamemode->setVisible(false);

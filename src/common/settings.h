@@ -520,6 +520,17 @@ struct Values {
     // VBlank rate used while turbo is on. Each VBlank presents a frame, so a high rate can keep
     // turbo from going above 100%. Below 60 is only for games that measure their own frame time.
     Setting<s32, true> turbo_vblank_rate{60, 30, 360, Keys::turbo_vblank_rate};
+    // Lower the CPU clock while a game's own keyboard is open. Some games (Monster Hunter 4G) freeze
+    // briefly on every key press when the clock is raised. The game is chosen by title ID, and the
+    // keyboard is open while the byte at the address (or at [address] + offset when read as a
+    // pointer) equals keyboard_clock_open_value. Defaults: Monster Hunter 4G (JPN).
+    Setting<bool> keyboard_clock_enabled{true, Keys::keyboard_clock_enabled};
+    Setting<u64> keyboard_clock_title_id{0x000400000011D700ULL, Keys::keyboard_clock_title_id};
+    Setting<u32> keyboard_clock_address{0x0102E8DC, Keys::keyboard_clock_address};
+    Setting<bool> keyboard_clock_use_pointer{true, Keys::keyboard_clock_use_pointer};
+    Setting<u32> keyboard_clock_offset{0x4E4, Keys::keyboard_clock_offset};
+    Setting<s32, true> keyboard_clock_open_value{0, 0, 255, Keys::keyboard_clock_open_value};
+    Setting<s32, true> keyboard_clock_percentage{100, 5, 400, Keys::keyboard_clock_percentage};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

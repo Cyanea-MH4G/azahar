@@ -1407,6 +1407,76 @@ Would you like to ignore the error and continue?</source>
     </message>
     <message>
         <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Lower CPU clock while a game keyboard is open</source>
+        <translation>ゲーム内のキーボード入力中は CPU周波数を下げる</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Some games freeze briefly on every key press of their own keyboard when the CPU clock is raised. While the byte at the address below equals the value below, the CPU clock is changed to the speed below. The defaults are for Monster Hunter 4G (Japan).</source>
+        <translation>CPU周波数を上げていると、ゲーム自前のキーボードで 1 文字ごとに一瞬止まるゲームがあります。下のアドレスの 1 バイトが下の値と同じ間、CPU周波数を下の値にします。初期値はモンスターハンター4G(日本版)用です。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Title ID:</source>
+        <translation>タイトルID:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Title ID of the game (16 hex digits).</source>
+        <translation>対象のゲームのタイトルID(16進数16桁)。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Address:</source>
+        <translation>アドレス:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Address of the keyboard flag, or of the pointer to it (hex).</source>
+        <translation>キーボードの目印のアドレス、またはそこを指すポインタのアドレス(16進数)。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Read the address as a pointer</source>
+        <translation>アドレスをポインタとして読む</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Read a pointer at the address, then the flag at pointer + offset.</source>
+        <translation>アドレスの値をポインタとして読み、ポインタ + オフセットの目印を見ます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Offset:</source>
+        <translation>オフセット:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Offset added to the address or pointer (hex).</source>
+        <translation>アドレス(またはポインタ)に足す値(16進数)。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Value while open:</source>
+        <translation>開いているときの値:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>The keyboard is treated as open while the byte equals this value.</source>
+        <translation>目印の 1 バイトがこの値の間、キーボードが開いているとみなします。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>CPU clock while open:</source>
+        <translation>入力中の CPU周波数:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>CPU clock speed used while the keyboard is open.</source>
+        <translation>キーボードが開いている間に使う CPU周波数。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
         <source>Screen refresh rate (VBlank) used while turbo is on. A frame is presented on every VBlank, so a high rate can keep turbo from going above 100%. 60Hz is recommended. Below 60Hz only works with games that measure their own frame time (e.g. Monster Hunter 4G).</source>
         <translation>ターボ中に使う画面の更新レート(VBlank)。VBlankごとに画面を出すので、高いとターボで100%を超えられないことがあります。60Hzがおすすめです。60Hz未満は、経過時間でゲームが進むソフト(MH4G など)向けです。</translation>
     </message>

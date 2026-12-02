@@ -91,6 +91,13 @@ void LogSettings() {
     log_setting("Core_CPUClockPercentage", values.cpu_clock_percentage.GetValue());
     log_setting("Core_VBlankRate", values.vblank_rate.GetValue());
     log_setting("Core_TurboVBlankRate", values.turbo_vblank_rate.GetValue());
+    log_setting("Core_KeyboardClockEnabled", values.keyboard_clock_enabled.GetValue());
+    log_setting("Core_KeyboardClockTitleId", values.keyboard_clock_title_id.GetValue());
+    log_setting("Core_KeyboardClockAddress", values.keyboard_clock_address.GetValue());
+    log_setting("Core_KeyboardClockUsePointer", values.keyboard_clock_use_pointer.GetValue());
+    log_setting("Core_KeyboardClockOffset", values.keyboard_clock_offset.GetValue());
+    log_setting("Core_KeyboardClockOpenValue", values.keyboard_clock_open_value.GetValue());
+    log_setting("Core_KeyboardClockPercentage", values.keyboard_clock_percentage.GetValue());
     log_setting("Audio_BufferSamples", values.audio_buffer_samples.GetValue());
     log_setting("Controller_UseArticController", values.use_artic_base_controller.GetValue());
     log_setting("Renderer_UseGLES", values.use_gles.GetValue());

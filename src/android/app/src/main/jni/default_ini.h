@@ -15,6 +15,13 @@ constexpr std::array android_config_omitted_keys = {
     Settings::Keys::enable_gamemode,
     Settings::Keys::vblank_rate, // Desktop-only experimental setting
     Settings::Keys::turbo_vblank_rate, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_enabled, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_title_id, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_address, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_use_pointer, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_offset, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_open_value, // Desktop-only experimental setting
+    Settings::Keys::keyboard_clock_percentage, // Desktop-only experimental setting
     Settings::Keys::audio_buffer_samples, // Desktop-only experimental setting
     Settings::Keys::use_custom_storage,
     Settings::Keys::init_time_offset,

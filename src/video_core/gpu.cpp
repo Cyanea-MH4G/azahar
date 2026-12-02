@@ -9,6 +9,9 @@
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/core_timing.h"
+#include "core/hle/kernel/kernel.h"
+#include "core/hle/kernel/process.h"
+#include "core/memory.h"
 #include "core/hle/service/gsp/gsp_gpu.h"
 #include "core/hle/service/plgldr/plgldr.h"
 #include "core/loader/loader.h"
@@ -91,6 +94,43 @@ public:
 static u64 GetVBlankTicks() {
     const s64 rate = std::clamp<s64>(Settings::GetActiveVBlankRate(), 30, 360);
     return FRAME_TICKS * 60 / static_cast<u64>(rate);
+}
+
+// Lower the CPU clock while a game's own keyboard is open (Settings keyboard_clock_*). Monster
+// Hunter 4G freezes briefly on every key press when the clock is raised (e.g. 400% for 120 fps).
+// Defaults (MH4G JPN): [0x0102E8DC] = keyboard manager, +0x4E4 = 0 while a keyboard is open.
+static bool IsGameKeyboardOpen(Core::System& system, const Kernel::Process& process) {
+    const auto& values = Settings::values;
+    if (!values.keyboard_clock_enabled.GetValue() || process.codeset == nullptr ||
+        process.codeset->program_id != values.keyboard_clock_title_id.GetValue()) {
+        return false;
+    }
+    auto& memory = system.Memory();
+    VAddr flag = values.keyboard_clock_address.GetValue();
+    if (values.keyboard_clock_use_pointer.GetValue()) {
+        if (!memory.IsValidVirtualAddress(process, flag)) {
+            return false;
+        }
+        const VAddr base = memory.Read32(process, flag);
+        if (base == 0) {
+            return false;
+        }
+        flag = base;
+    }
+    flag += values.keyboard_clock_offset.GetValue();
+    if (!memory.IsValidVirtualAddress(process, flag)) {
+        return false;
+    }
+    return memory.Read8(process, flag) == values.keyboard_clock_open_value.GetValue();
+}
+
+static void ApplyCpuClock(Core::System& system) {
+    s32 clock = Settings::values.cpu_clock_percentage.GetValue();
+    const auto process = system.Kernel().GetCurrentProcess();
+    if (process && IsGameKeyboardOpen(system, *process)) {
+        clock = Settings::values.keyboard_clock_percentage.GetValue();
+    }
+    system.CoreTiming().UpdateClockSpeed(static_cast<u32>(clock));
 }
 
 MICROPROFILE_DEFINE(GPU_DisplayTransfer, "GPU", "DisplayTransfer", MP_RGB(100, 100, 255));
@@ -580,6 +620,8 @@ void GPU::VBlankCallback(std::uintptr_t user_data, s64 cycles_late) {
 
     // Present renderered frame.
     impl->renderer->SwapBuffers();
+
+    ApplyCpuClock(impl->system);
 
     // Reschedule recurrent event
     impl->timing.ScheduleEvent(GetVBlankTicks() - cycles_late, impl->vblank_event);
