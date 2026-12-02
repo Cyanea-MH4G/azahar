@@ -3015,8 +3015,6 @@ void GMainWindow::SetTurboEnabled(bool state) {
 }
 
 void GMainWindow::ReloadTurbo() {
-    // Cheats marked "*turbo_on" / "*turbo_off" follow the turbo state (see Cheats::CheatEngine).
-    system.CheatEngine().SetTurboActive(IsTurboEnabled());
     if (IsTurboEnabled()) {
         Settings::temporary_frame_limit = Settings::values.turbo_limit.GetValue();
         Settings::is_temporary_frame_limit = true;

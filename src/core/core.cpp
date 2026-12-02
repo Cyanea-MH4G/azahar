@@ -1033,6 +1033,9 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
         u32 cheats_pid;
         ar & cheats_pid;
         timing->UnlockEventQueue();
+        // cpu_clock_scale is not part of the save state, so the loaded timers come back at 100%.
+        // Re-apply the configured CPU clock speed.
+        timing->UpdateClockSpeed(Settings::values.cpu_clock_percentage.GetValue());
         cheat_engine.Connect(cheats_pid);
 
         if (Settings::values.custom_textures) {
