@@ -1407,6 +1407,26 @@ Would you like to ignore the error and continue?</source>
     </message>
     <message>
         <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Extra condition: value at offset is not 0</source>
+        <translation>追加条件: オフセットの値が 0 以外</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Also require the 4 bytes at the address (or pointer) + the offset below to be non-zero.</source>
+        <translation>アドレス(またはポインタ) + 下のオフセットの 4 バイトが 0 以外であることも条件にします。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Extra condition offset:</source>
+        <translation>追加条件のオフセット:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Offset of the extra condition (hex).</source>
+        <translation>追加条件のオフセット(16進数)。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
         <source>Lower CPU clock while a game keyboard is open</source>
         <translation>ゲーム内のキーボード入力中は CPU周波数を下げる</translation>
     </message>

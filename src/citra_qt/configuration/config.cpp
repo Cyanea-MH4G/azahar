@@ -503,6 +503,8 @@ void QtConfig::ReadCoreValues() {
         ReadBasicSetting(Settings::values.keyboard_clock_offset);
         ReadBasicSetting(Settings::values.keyboard_clock_open_value);
         ReadBasicSetting(Settings::values.keyboard_clock_percentage);
+        ReadBasicSetting(Settings::values.keyboard_clock_require_nonzero);
+        ReadBasicSetting(Settings::values.keyboard_clock_nonzero_offset);
         ReadBasicSetting(Settings::values.use_cpu_jit);
         ReadBasicSetting(Settings::values.use_fastinterp);
         ReadBasicSetting(Settings::values.delay_start_for_lle_modules);
@@ -1119,6 +1121,8 @@ void QtConfig::SaveCoreValues() {
         WriteBasicSetting(Settings::values.keyboard_clock_offset);
         WriteBasicSetting(Settings::values.keyboard_clock_open_value);
         WriteBasicSetting(Settings::values.keyboard_clock_percentage);
+        WriteBasicSetting(Settings::values.keyboard_clock_require_nonzero);
+        WriteBasicSetting(Settings::values.keyboard_clock_nonzero_offset);
         WriteBasicSetting(Settings::values.use_cpu_jit);
         WriteBasicSetting(Settings::values.use_fastinterp);
         WriteBasicSetting(Settings::values.delay_start_for_lle_modules);

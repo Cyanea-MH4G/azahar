@@ -101,6 +101,11 @@ void ConfigureGeneral::SetConfiguration() {
             Settings::values.keyboard_clock_open_value.GetValue());
         ui->keyboard_clock_percentage->setValue(
             Settings::values.keyboard_clock_percentage.GetValue());
+        ui->keyboard_clock_require_nonzero->setChecked(
+            Settings::values.keyboard_clock_require_nonzero.GetValue());
+        ui->keyboard_clock_nonzero_offset->setText(
+            QStringLiteral("%1").arg(Settings::values.keyboard_clock_nonzero_offset.GetValue(), 0, 16)
+                .toUpper());
 
         ui->toggle_check_exit->setChecked(UISettings::values.confirm_before_closing.GetValue());
         ui->toggle_background_pause->setChecked(
@@ -215,6 +220,13 @@ void ConfigureGeneral::ApplyConfiguration() {
         }
         Settings::values.keyboard_clock_open_value = ui->keyboard_clock_open_value->value();
         Settings::values.keyboard_clock_percentage = ui->keyboard_clock_percentage->value();
+        Settings::values.keyboard_clock_require_nonzero =
+            ui->keyboard_clock_require_nonzero->isChecked();
+        const u32 nonzero_offset =
+            ui->keyboard_clock_nonzero_offset->text().trimmed().toUInt(&ok, 16);
+        if (ok) {
+            Settings::values.keyboard_clock_nonzero_offset = nonzero_offset;
+        }
         UISettings::values.confirm_before_closing = ui->toggle_check_exit->isChecked();
         UISettings::values.pause_when_in_background = ui->toggle_background_pause->isChecked();
         UISettings::values.mute_when_in_background = ui->toggle_background_mute->isChecked();

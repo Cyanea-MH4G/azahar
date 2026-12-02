@@ -528,9 +528,13 @@ struct Values {
     Setting<u64> keyboard_clock_title_id{0x000400000011D700ULL, Keys::keyboard_clock_title_id};
     Setting<u32> keyboard_clock_address{0x0102E8DC, Keys::keyboard_clock_address};
     Setting<bool> keyboard_clock_use_pointer{true, Keys::keyboard_clock_use_pointer};
-    Setting<u32> keyboard_clock_offset{0x4E4, Keys::keyboard_clock_offset};
-    Setting<s32, true> keyboard_clock_open_value{0, 0, 255, Keys::keyboard_clock_open_value};
+    Setting<u32> keyboard_clock_offset{0x520, Keys::keyboard_clock_offset};
+    Setting<s32, true> keyboard_clock_open_value{1, 0, 255, Keys::keyboard_clock_open_value};
     Setting<s32, true> keyboard_clock_percentage{100, 5, 400, Keys::keyboard_clock_percentage};
+    // Extra condition: the 4 bytes at [address] + this offset (or address + offset) must not be 0.
+    // Not needed for MH4G with the default flag (+0x520 = 1 while open). Kept for other games.
+    Setting<bool> keyboard_clock_require_nonzero{false, Keys::keyboard_clock_require_nonzero};
+    Setting<u32> keyboard_clock_nonzero_offset{0x4E8, Keys::keyboard_clock_nonzero_offset};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

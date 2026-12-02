@@ -98,7 +98,8 @@ static u64 GetVBlankTicks() {
 
 // Lower the CPU clock while a game's own keyboard is open (Settings keyboard_clock_*). Monster
 // Hunter 4G freezes briefly on every key press when the clock is raised (e.g. 400% for 120 fps).
-// Defaults (MH4G JPN): [0x0102E8DC] = keyboard manager, +0x4E4 = 0 while a keyboard is open.
+// Defaults (MH4G JPN): [0x0102E8DC] = keyboard manager, +0x520 = keyboard state (1 while a
+// keyboard is open, 3 after it closes, 4 before the first one is opened).
 static bool IsGameKeyboardOpen(Core::System& system, const Kernel::Process& process) {
     const auto& values = Settings::values;
     if (!values.keyboard_clock_enabled.GetValue() || process.codeset == nullptr ||
@@ -106,22 +107,28 @@ static bool IsGameKeyboardOpen(Core::System& system, const Kernel::Process& proc
         return false;
     }
     auto& memory = system.Memory();
-    VAddr flag = values.keyboard_clock_address.GetValue();
+    VAddr base = values.keyboard_clock_address.GetValue();
     if (values.keyboard_clock_use_pointer.GetValue()) {
-        if (!memory.IsValidVirtualAddress(process, flag)) {
+        if (!memory.IsValidVirtualAddress(process, base)) {
             return false;
         }
-        const VAddr base = memory.Read32(process, flag);
+        base = memory.Read32(process, base);
         if (base == 0) {
             return false;
         }
-        flag = base;
     }
-    flag += values.keyboard_clock_offset.GetValue();
-    if (!memory.IsValidVirtualAddress(process, flag)) {
+    const VAddr flag = base + values.keyboard_clock_offset.GetValue();
+    if (!memory.IsValidVirtualAddress(process, flag) ||
+        memory.Read8(process, flag) != values.keyboard_clock_open_value.GetValue()) {
         return false;
     }
-    return memory.Read8(process, flag) == values.keyboard_clock_open_value.GetValue();
+    if (values.keyboard_clock_require_nonzero.GetValue()) {
+        const VAddr extra = base + values.keyboard_clock_nonzero_offset.GetValue();
+        if (!memory.IsValidVirtualAddress(process, extra) || memory.Read32(process, extra) == 0) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static void ApplyCpuClock(Core::System& system) {

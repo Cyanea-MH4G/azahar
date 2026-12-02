@@ -20,6 +20,8 @@ foreach(KEY IN ITEMS
     "keyboard_clock_offset"
     "keyboard_clock_open_value"
     "keyboard_clock_percentage"
+    "keyboard_clock_require_nonzero"
+    "keyboard_clock_nonzero_offset"
     "audio_buffer_samples"
     "is_new_3ds"
     "lle_applets"

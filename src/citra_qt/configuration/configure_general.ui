@@ -465,7 +465,7 @@
            <number>255</number>
           </property>
           <property name="value">
-           <number>0</number>
+           <number>1</number>
           </property>
           <property name="toolTip">
            <string>The keyboard is treated as open while the byte equals this value.</string>
@@ -495,6 +495,33 @@
           </property>
           <property name="toolTip">
            <string>CPU clock speed used while the keyboard is open.</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QCheckBox" name="keyboard_clock_require_nonzero">
+          <property name="text">
+           <string>Extra condition: value at offset is not 0</string>
+          </property>
+          <property name="toolTip">
+           <string>Also require the 4 bytes at the address (or pointer) + the offset below to be non-zero.</string>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="0">
+         <widget class="QLabel" name="keyboard_clock_nonzero_offset_label">
+          <property name="text">
+           <string>Extra condition offset:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="1">
+         <widget class="QLineEdit" name="keyboard_clock_nonzero_offset">
+          <property name="inputMask">
+           <string notr="true">Hhhhhhhh</string>
+          </property>
+          <property name="toolTip">
+           <string>Offset of the extra condition (hex).</string>
           </property>
          </widget>
         </item>

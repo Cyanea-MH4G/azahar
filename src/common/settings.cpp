@@ -98,6 +98,8 @@ void LogSettings() {
     log_setting("Core_KeyboardClockOffset", values.keyboard_clock_offset.GetValue());
     log_setting("Core_KeyboardClockOpenValue", values.keyboard_clock_open_value.GetValue());
     log_setting("Core_KeyboardClockPercentage", values.keyboard_clock_percentage.GetValue());
+    log_setting("Core_KeyboardClockRequireNonzero", values.keyboard_clock_require_nonzero.GetValue());
+    log_setting("Core_KeyboardClockNonzeroOffset", values.keyboard_clock_nonzero_offset.GetValue());
     log_setting("Audio_BufferSamples", values.audio_buffer_samples.GetValue());
     log_setting("Controller_UseArticController", values.use_artic_base_controller.GetValue());
     log_setting("Renderer_UseGLES", values.use_gles.GetValue());
