@@ -2,10 +2,12 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include "common/archives.h"
 #include "common/file_util.h"
 #include "common/settings.h"
 #include "core/core.h"
+#include "core/core_timing.h"
 #include "core/frontend/input.h"
 #include "core/hle/applets/applet.h"
 #include "core/hle/applets/erreula.h"
@@ -682,9 +684,23 @@ Result AppletManager::FinishPreloadingLibraryApplet(AppletId applet_id) {
     return ResultSuccess;
 }
 
+// The software keyboard freezes briefly on every key press when the CPU clock is raised (seen in
+// Monster Hunter 4G at 400%). Run it at 100% at most, and go back to the setting when it closes.
+static bool IsSoftwareKeyboard(AppletId applet_id) {
+    return applet_id == AppletId::SoftwareKeyboard1 || applet_id == AppletId::SoftwareKeyboard2;
+}
+
+static void SetSoftwareKeyboardClock(Core::System& system, bool keyboard_open) {
+    const s32 clock = Settings::values.cpu_clock_percentage.GetValue();
+    system.CoreTiming().UpdateClockSpeed(keyboard_open ? std::min<s32>(clock, 100) : clock);
+}
+
 Result AppletManager::StartLibraryApplet(AppletId applet_id, std::shared_ptr<Kernel::Object> object,
                                          const std::vector<u8>& buffer) {
     active_slot = AppletSlot::LibraryApplet;
+    if (IsSoftwareKeyboard(applet_id)) {
+        SetSoftwareKeyboardClock(system, true);
+    }
 
     auto send_res = SendParameter({
         .sender_id = GetAppletSlotId(last_library_launcher_slot),
@@ -725,6 +741,9 @@ Result AppletManager::CloseLibraryApplet(std::shared_ptr<Kernel::Object> object,
     auto destination_id = GetAppletSlotId(last_library_launcher_slot);
 
     active_slot = last_library_launcher_slot;
+    if (IsSoftwareKeyboard(slot->applet_id)) {
+        SetSoftwareKeyboardClock(system, false);
+    }
 
     MessageParameter param = {
         .sender_id = slot->applet_id,
