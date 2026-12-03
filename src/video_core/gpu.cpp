@@ -3,6 +3,9 @@
 // Refer to the LICENSE.txt file included.
 
 #include <algorithm>
+#include <cctype>
+#include <string>
+#include <string_view>
 #include "common/archives.h"
 #include "common/hacks/hack_manager.h"
 #include "common/microprofile.h"
@@ -96,46 +99,151 @@ static u64 GetVBlankTicks() {
     return FRAME_TICKS * 60 / static_cast<u64>(rate);
 }
 
-// Lower the CPU clock while a game's own keyboard is open (Settings keyboard_clock_*). Monster
-// Hunter 4G freezes briefly on every key press when the clock is raised (e.g. 400% for 120 fps).
-// Defaults (MH4G JPN): [0x0102E8DC] = keyboard manager, +0x520 = keyboard state (1 while a
-// keyboard is open, 3 after it closes, 4 before the first one is opened).
-static bool IsGameKeyboardOpen(Core::System& system, const Kernel::Process& process) {
-    const auto& values = Settings::values;
-    if (!values.keyboard_clock_enabled.GetValue() || process.codeset == nullptr ||
-        process.codeset->program_id != values.keyboard_clock_title_id.GetValue()) {
+// CPU clock rules (Settings cpu_clock_rules): change the CPU clock while a condition in game memory
+// holds. Monster Hunter 4G freezes on every key press of its keyboard and slows down in movies when
+// the clock is raised (e.g. 280% for 120 fps). See settings.h for the rule format.
+namespace {
+
+class RuleParser {
+public:
+    RuleParser(std::string_view text_, Core::System& system_, const Kernel::Process& process_)
+        : text(text_), system(system_), process(process_) {}
+
+    void SkipSpaces() {
+        while (pos < text.size() && (text[pos] == ' ' || text[pos] == '\t')) {
+            ++pos;
+        }
+    }
+
+    bool Hex(u64& value) {
+        SkipSpaces();
+        const std::size_t start = pos;
+        value = 0;
+        while (pos < text.size() && std::isxdigit(static_cast<unsigned char>(text[pos]))) {
+            const char c = text[pos++];
+            const u64 digit = std::isdigit(static_cast<unsigned char>(c))
+                                  ? c - '0'
+                                  : std::tolower(static_cast<unsigned char>(c)) - 'a' + 10;
+            value = value * 16 + digit;
+        }
+        return pos > start;
+    }
+
+    bool Decimal(u64& value) {
+        SkipSpaces();
+        const std::size_t start = pos;
+        value = 0;
+        while (pos < text.size() && std::isdigit(static_cast<unsigned char>(text[pos]))) {
+            value = value * 10 + (text[pos++] - '0');
+        }
+        return pos > start;
+    }
+
+    bool Accept(std::string_view token) {
+        SkipSpaces();
+        if (text.substr(pos, token.size()) == token) {
+            pos += token.size();
+            return true;
+        }
         return false;
     }
-    auto& memory = system.Memory();
-    VAddr base = values.keyboard_clock_address.GetValue();
-    if (values.keyboard_clock_use_pointer.GetValue()) {
-        if (!memory.IsValidVirtualAddress(process, base)) {
+
+    // term := hex | '[' expr ']'   expr := term ('+' term)*
+    bool Term(u32& value) {
+        if (Accept("[")) {
+            u32 address = 0;
+            if (!Expr(address) || !Accept("]")) {
+                return false;
+            }
+            auto& memory = system.Memory();
+            if (!memory.IsValidVirtualAddress(process, address)) {
+                return false;
+            }
+            value = memory.Read32(process, address);
+            return true;
+        }
+        u64 number = 0;
+        if (!Hex(number)) {
             return false;
         }
-        base = memory.Read32(process, base);
-        if (base == 0) {
+        value = static_cast<u32>(number);
+        return true;
+    }
+
+    bool Expr(u32& value) {
+        if (!Term(value)) {
             return false;
         }
-    }
-    const VAddr flag = base + values.keyboard_clock_offset.GetValue();
-    if (!memory.IsValidVirtualAddress(process, flag) ||
-        memory.Read8(process, flag) != values.keyboard_clock_open_value.GetValue()) {
-        return false;
-    }
-    if (values.keyboard_clock_require_nonzero.GetValue()) {
-        const VAddr extra = base + values.keyboard_clock_nonzero_offset.GetValue();
-        if (!memory.IsValidVirtualAddress(process, extra) || memory.Read32(process, extra) == 0) {
-            return false;
+        while (Accept("+")) {
+            u32 rhs = 0;
+            if (!Term(rhs)) {
+                return false;
+            }
+            value += rhs;
         }
+        return true;
     }
-    return true;
+
+private:
+    std::string_view text;
+    std::size_t pos = 0;
+    Core::System& system;
+    const Kernel::Process& process;
+};
+
+// Returns the clock of the rule, or -1 if the rule is for another game, malformed or does not hold.
+s32 EvaluateCpuClockRule(std::string_view rule, Core::System& system,
+                         const Kernel::Process& process) {
+    RuleParser parser(rule, system, process);
+    u64 title_id = 0;
+    if (!parser.Hex(title_id) || process.codeset == nullptr ||
+        process.codeset->program_id != title_id) {
+        return -1;
+    }
+    u32 value = 0;
+    if (!parser.Expr(value)) {
+        return -1;
+    }
+    bool equal;
+    if (parser.Accept("==")) {
+        equal = true;
+    } else if (parser.Accept("!=")) {
+        equal = false;
+    } else {
+        return -1;
+    }
+    u64 expected = 0;
+    u64 clock = 0;
+    if (!parser.Hex(expected) || !parser.Decimal(clock)) {
+        return -1;
+    }
+    if ((value == static_cast<u32>(expected)) != equal) {
+        return -1;
+    }
+    return std::clamp<s32>(static_cast<s32>(clock), 5, 400);
 }
+
+} // namespace
 
 static void ApplyCpuClock(Core::System& system) {
     s32 clock = Settings::values.cpu_clock_percentage.GetValue();
+    s32 rule_min = 0;
     const auto process = system.Kernel().GetCurrentProcess();
-    if (process && IsGameKeyboardOpen(system, *process)) {
-        clock = Settings::values.keyboard_clock_percentage.GetValue();
+    if (process && Settings::values.cpu_clock_rules_enabled.GetValue()) {
+        const std::string rules = Settings::values.cpu_clock_rules.GetValue();
+        std::size_t start = 0;
+        while (start <= rules.size()) {
+            const std::size_t end = std::min(rules.find(';', start), rules.size());
+            const s32 rule_clock = EvaluateCpuClockRule(
+                std::string_view(rules).substr(start, end - start), system, *process);
+            if (rule_clock > 0 && (rule_min == 0 || rule_clock < rule_min)) {
+                rule_min = rule_clock;
+            }
+            start = end + 1;
+        }
+    }
+    if (rule_min > 0) {
+        clock = rule_min;
     }
     system.CoreTiming().UpdateClockSpeed(static_cast<u32>(clock));
 }

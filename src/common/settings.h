@@ -520,21 +520,17 @@ struct Values {
     // VBlank rate used while turbo is on. Each VBlank presents a frame, so a high rate can keep
     // turbo from going above 100%. Below 60 is only for games that measure their own frame time.
     Setting<s32, true> turbo_vblank_rate{60, 30, 360, Keys::turbo_vblank_rate};
-    // Lower the CPU clock while a game's own keyboard is open. Some games (Monster Hunter 4G) freeze
-    // briefly on every key press when the clock is raised. The game is chosen by title ID, and the
-    // keyboard is open while the byte at the address (or at [address] + offset when read as a
-    // pointer) equals keyboard_clock_open_value. Defaults: Monster Hunter 4G (JPN).
-    Setting<bool> keyboard_clock_enabled{true, Keys::keyboard_clock_enabled};
-    Setting<u64> keyboard_clock_title_id{0x000400000011D700ULL, Keys::keyboard_clock_title_id};
-    Setting<u32> keyboard_clock_address{0x0102E8DC, Keys::keyboard_clock_address};
-    Setting<bool> keyboard_clock_use_pointer{true, Keys::keyboard_clock_use_pointer};
-    Setting<u32> keyboard_clock_offset{0x520, Keys::keyboard_clock_offset};
-    Setting<s32, true> keyboard_clock_open_value{1, 0, 255, Keys::keyboard_clock_open_value};
-    Setting<s32, true> keyboard_clock_percentage{100, 5, 400, Keys::keyboard_clock_percentage};
-    // Extra condition: the 4 bytes at [address] + this offset (or address + offset) must not be 0.
-    // Not needed for MH4G with the default flag (+0x520 = 1 while open). Kept for other games.
-    Setting<bool> keyboard_clock_require_nonzero{false, Keys::keyboard_clock_require_nonzero};
-    Setting<u32> keyboard_clock_nonzero_offset{0x4E8, Keys::keyboard_clock_nonzero_offset};
+    // Rules that change the CPU clock while a condition in game memory holds, separated by ';'.
+    // Each rule: "<title ID> <expression> <== or !=> <value> <CPU clock %>", all numbers in hex
+    // except the clock. Expression: hex numbers, '+' and [x] (read 4 bytes at x). When several
+    // rules hold, the lowest clock is used. Defaults (Monster Hunter 4G JPN): software keyboard
+    // open ([[0102E8DC]+520] == 1) and pre-rendered movie playing ([[[01037BBC]+2E0]+14] != 0);
+    // both freeze or slow down when the CPU clock is raised.
+    Setting<bool> cpu_clock_rules_enabled{true, Keys::cpu_clock_rules_enabled};
+    Setting<std::string> cpu_clock_rules{
+        "000400000011D700 [[0102E8DC]+520] == 1 100;"
+        "000400000011D700 [[[01037BBC]+2E0]+14] != 0 100",
+        Keys::cpu_clock_rules};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

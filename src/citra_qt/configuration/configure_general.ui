@@ -377,151 +377,37 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="keyboard_clock_group">
+      <widget class="QGroupBox" name="cpu_clock_rules_group">
        <property name="title">
-        <string>Lower CPU clock while a game keyboard is open</string>
+        <string>Change CPU clock while a condition in game memory holds</string>
        </property>
        <property name="toolTip">
-        <string>Some games freeze briefly on every key press of their own keyboard when the CPU clock is raised. While the byte at the address below equals the value below, the CPU clock is changed to the speed below. The defaults are for Monster Hunter 4G (Japan).</string>
+        <string>Some games freeze or slow down in parts of the game (software keyboard, movies) when the CPU clock is raised. One rule per line: title ID, expression, == or !=, value, CPU clock %. Numbers are hex except the clock. Expression: hex numbers, + and [x] (read 4 bytes at x). The lowest clock of the rules that hold is used. The defaults are for Monster Hunter 4G (Japan).</string>
        </property>
        <property name="checkable">
         <bool>true</bool>
        </property>
-       <layout class="QGridLayout" name="keyboard_clock_layout">
-        <item row="0" column="0">
-         <widget class="QLabel" name="keyboard_clock_title_id_label">
+       <layout class="QVBoxLayout" name="cpu_clock_rules_layout">
+        <item>
+         <widget class="QLabel" name="cpu_clock_rules_label">
           <property name="text">
-           <string>Title ID:</string>
+           <string>One rule per line: title ID, expression, == or !=, value, CPU clock %  (e.g. 000400000011D700 [[0102E8DC]+520] == 1 100)</string>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
           </property>
          </widget>
         </item>
-        <item row="0" column="1">
-         <widget class="QLineEdit" name="keyboard_clock_title_id">
-          <property name="inputMask">
-           <string notr="true">HHHHHHHHHHHHHHHH</string>
+        <item>
+         <widget class="QPlainTextEdit" name="cpu_clock_rules">
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>90</height>
+           </size>
           </property>
-          <property name="toolTip">
-           <string>Title ID of the game (16 hex digits).</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="keyboard_clock_address_label">
-          <property name="text">
-           <string>Address:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QLineEdit" name="keyboard_clock_address">
-          <property name="inputMask">
-           <string notr="true">HHHHHHHH</string>
-          </property>
-          <property name="toolTip">
-           <string>Address of the keyboard flag, or of the pointer to it (hex).</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="1">
-         <widget class="QCheckBox" name="keyboard_clock_use_pointer">
-          <property name="text">
-           <string>Read the address as a pointer</string>
-          </property>
-          <property name="toolTip">
-           <string>Read a pointer at the address, then the flag at pointer + offset.</string>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="0">
-         <widget class="QLabel" name="keyboard_clock_offset_label">
-          <property name="text">
-           <string>Offset:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="1">
-         <widget class="QLineEdit" name="keyboard_clock_offset">
-          <property name="inputMask">
-           <string notr="true">Hhhhhhhh</string>
-          </property>
-          <property name="toolTip">
-           <string>Offset added to the address or pointer (hex).</string>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="0">
-         <widget class="QLabel" name="keyboard_clock_open_value_label">
-          <property name="text">
-           <string>Value while open:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="1">
-         <widget class="QSpinBox" name="keyboard_clock_open_value">
-          <property name="minimum">
-           <number>0</number>
-          </property>
-          <property name="maximum">
-           <number>255</number>
-          </property>
-          <property name="value">
-           <number>1</number>
-          </property>
-          <property name="toolTip">
-           <string>The keyboard is treated as open while the byte equals this value.</string>
-          </property>
-         </widget>
-        </item>
-        <item row="5" column="0">
-         <widget class="QLabel" name="keyboard_clock_percentage_label">
-          <property name="text">
-           <string>CPU clock while open:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="5" column="1">
-         <widget class="QSpinBox" name="keyboard_clock_percentage">
-          <property name="suffix">
-           <string notr="true">%</string>
-          </property>
-          <property name="minimum">
-           <number>5</number>
-          </property>
-          <property name="maximum">
-           <number>400</number>
-          </property>
-          <property name="value">
-           <number>100</number>
-          </property>
-          <property name="toolTip">
-           <string>CPU clock speed used while the keyboard is open.</string>
-          </property>
-         </widget>
-        </item>
-        <item row="6" column="1">
-         <widget class="QCheckBox" name="keyboard_clock_require_nonzero">
-          <property name="text">
-           <string>Extra condition: value at offset is not 0</string>
-          </property>
-          <property name="toolTip">
-           <string>Also require the 4 bytes at the address (or pointer) + the offset below to be non-zero.</string>
-          </property>
-         </widget>
-        </item>
-        <item row="7" column="0">
-         <widget class="QLabel" name="keyboard_clock_nonzero_offset_label">
-          <property name="text">
-           <string>Extra condition offset:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="7" column="1">
-         <widget class="QLineEdit" name="keyboard_clock_nonzero_offset">
-          <property name="inputMask">
-           <string notr="true">Hhhhhhhh</string>
-          </property>
-          <property name="toolTip">
-           <string>Offset of the extra condition (hex).</string>
+          <property name="lineWrapMode">
+           <enum>QPlainTextEdit::NoWrap</enum>
           </property>
          </widget>
         </item>
