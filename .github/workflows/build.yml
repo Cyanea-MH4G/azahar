@@ -309,11 +309,18 @@ jobs:
           format: spdx-json
           output-file: artifacts/windows-${{ matrix.target }}.spdx.json
           upload-artifact: false
+           # The artifact download is always a .zip, so upload the MXE build unpacked (no zip in a zip).
+      - name: Unpack (MXE)
+        if: ${{ matrix.target == 'mxe' && github.ref_type != 'tag' }}
+        run: |
+          mkdir -p unpacked
+          cd unpacked
+          for f in ../artifacts/*.zip; do cmake -E tar xf "$f"; done
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.OS }}-${{ env.TARGET }}
-          path: artifacts/
+          path: ${{ (matrix.target == 'mxe' && github.ref_type != 'tag') && 'unpacked/' || 'artifacts/' }}
       - name: Attest artifacts
         if: ${{ github.ref_type == 'tag' }}
         uses: actions/attest@v4
