@@ -2,14 +2,22 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
+#include <cctype>
+#include <string>
+#include <string_view>
 #include "common/archives.h"
 #include "common/hacks/hack_manager.h"
 #include "common/microprofile.h"
+#include "common/settings.h"
 #include "core/core.h"
 #include "core/core_timing.h"
+#include "core/hle/kernel/kernel.h"
+#include "core/hle/kernel/process.h"
 #include "core/hle/service/gsp/gsp_gpu.h"
 #include "core/hle/service/plgldr/plgldr.h"
 #include "core/loader/loader.h"
+#include "core/memory.h"
 #include "video_core/debug_utils/debug_utils.h"
 #include "video_core/gpu.h"
 #include "video_core/gpu_debugger.h"
@@ -83,6 +91,163 @@ public:
     }
 };
 
+// VBlank period in ARM11 ticks for the configured screen refresh rate (vblank_rate, or
+// turbo_vblank_rate while turbo is on).
+// 60 Hz = FRAME_TICKS (the real 3DS rate, 59.83 Hz). 120 Hz halves the period, and so on.
+static u64 GetVBlankTicks() {
+    const s64 rate = std::clamp<s64>(Settings::GetActiveVBlankRate(), 30, 360);
+    return FRAME_TICKS * 60 / static_cast<u64>(rate);
+}
+
+// CPU clock rules (Settings cpu_clock_rules): change the CPU clock while a condition in game memory
+// holds. Monster Hunter 4G freezes on every key press of its keyboard and slows down in movies when
+// the clock is raised (e.g. 280% for 120 fps). See settings.h for the rule format.
+namespace {
+
+class RuleParser {
+public:
+    RuleParser(std::string_view text_, Core::System& system_, const Kernel::Process& process_)
+        : text(text_), system(system_), process(process_) {}
+
+    void SkipSpaces() {
+        while (pos < text.size() && (text[pos] == ' ' || text[pos] == '\t')) {
+            ++pos;
+        }
+    }
+
+    bool Hex(u64& value) {
+        SkipSpaces();
+        const std::size_t start = pos;
+        value = 0;
+        while (pos < text.size() && std::isxdigit(static_cast<unsigned char>(text[pos]))) {
+            const char c = text[pos++];
+            const u64 digit = std::isdigit(static_cast<unsigned char>(c))
+                                  ? c - '0'
+                                  : std::tolower(static_cast<unsigned char>(c)) - 'a' + 10;
+            value = value * 16 + digit;
+        }
+        return pos > start;
+    }
+
+    bool Decimal(u64& value) {
+        SkipSpaces();
+        const std::size_t start = pos;
+        value = 0;
+        while (pos < text.size() && std::isdigit(static_cast<unsigned char>(text[pos]))) {
+            value = value * 10 + (text[pos++] - '0');
+        }
+        return pos > start;
+    }
+
+    bool Accept(std::string_view token) {
+        SkipSpaces();
+        if (text.substr(pos, token.size()) == token) {
+            pos += token.size();
+            return true;
+        }
+        return false;
+    }
+
+    // term := hex | '[' expr ']'   expr := term ('+' term)*
+    bool Term(u32& value) {
+        if (Accept("[")) {
+            u32 address = 0;
+            if (!Expr(address) || !Accept("]")) {
+                return false;
+            }
+            auto& memory = system.Memory();
+            if (!memory.IsValidVirtualAddress(process, address)) {
+                return false;
+            }
+            value = memory.Read32(process, address);
+            return true;
+        }
+        u64 number = 0;
+        if (!Hex(number)) {
+            return false;
+        }
+        value = static_cast<u32>(number);
+        return true;
+    }
+
+    bool Expr(u32& value) {
+        if (!Term(value)) {
+            return false;
+        }
+        while (Accept("+")) {
+            u32 rhs = 0;
+            if (!Term(rhs)) {
+                return false;
+            }
+            value += rhs;
+        }
+        return true;
+    }
+
+private:
+    std::string_view text;
+    std::size_t pos = 0;
+    Core::System& system;
+    const Kernel::Process& process;
+};
+
+// Returns the clock of the rule, or -1 if the rule is for another game, malformed or does not hold.
+s32 EvaluateCpuClockRule(std::string_view rule, Core::System& system,
+                         const Kernel::Process& process) {
+    RuleParser parser(rule, system, process);
+    u64 title_id = 0;
+    if (!parser.Hex(title_id) || process.codeset == nullptr ||
+        process.codeset->program_id != title_id) {
+        return -1;
+    }
+    u32 value = 0;
+    if (!parser.Expr(value)) {
+        return -1;
+    }
+    bool equal;
+    if (parser.Accept("==")) {
+        equal = true;
+    } else if (parser.Accept("!=")) {
+        equal = false;
+    } else {
+        return -1;
+    }
+    u64 expected = 0;
+    u64 clock = 0;
+    if (!parser.Hex(expected) || !parser.Decimal(clock)) {
+        return -1;
+    }
+    if ((value == static_cast<u32>(expected)) != equal) {
+        return -1;
+    }
+    return std::clamp<s32>(static_cast<s32>(clock), 5, 400);
+}
+
+} // namespace
+
+static void ApplyCpuClock(Core::System& system) {
+    s32 clock = Settings::values.cpu_clock_percentage.GetValue();
+    s32 rule_min = 0;
+    const auto process = system.Kernel().GetCurrentProcess();
+    if (process && Settings::values.cpu_clock_rules_enabled.GetValue()) {
+        const std::string rules = Settings::values.cpu_clock_rules.GetValue();
+        std::size_t start = 0;
+        while (start <= rules.size()) {
+            const std::size_t end = std::min(rules.find(';', start), rules.size());
+            const s32 rule_clock = EvaluateCpuClockRule(
+                std::string_view(rules).substr(start, end - start), system, *process);
+            if (rule_clock > 0 && (rule_min == 0 || rule_clock < rule_min)) {
+                rule_min = rule_clock;
+            }
+            start = end + 1;
+        }
+    }
+    if (rule_min > 0) {
+        clock = rule_min;
+    }
+    system.CoreTiming().UpdateClockSpeed(static_cast<u32>(clock));
+}
+
 MICROPROFILE_DEFINE(GPU_DisplayTransfer, "GPU", "DisplayTransfer", MP_RGB(100, 100, 255));
 MICROPROFILE_DEFINE(GPU_CmdlistProcessing, "GPU", "Cmdlist Processing", MP_RGB(100, 255, 100));
 
@@ -93,7 +258,7 @@ GPU::GPU(Core::System& system, Frontend::EmuWindow& emu_window,
     impl->vblank_event = impl->timing.RegisterEvent(
         "GPU::VBlankCallback",
         [this](uintptr_t user_data, s64 cycles_late) { VBlankCallback(user_data, cycles_late); });
-    impl->timing.ScheduleEvent(FRAME_TICKS, impl->vblank_event);
+    impl->timing.ScheduleEvent(GetVBlankTicks(), impl->vblank_event);
 
     // Bind the rasterizer to the PICA GPU
     impl->pica.BindRasterizer(impl->rasterizer);
@@ -571,8 +736,10 @@ void GPU::VBlankCallback(std::uintptr_t user_data, s64 cycles_late) {
     // Present renderered frame.
     impl->renderer->SwapBuffers();
 
+    ApplyCpuClock(impl->system);
+
     // Reschedule recurrent event
-    impl->timing.ScheduleEvent(FRAME_TICKS - cycles_late, impl->vblank_event);
+    impl->timing.ScheduleEvent(GetVBlankTicks() - cycles_late, impl->vblank_event);
 }
 
 void GPU::RecreateRenderer(Frontend::EmuWindow& emu_window, Frontend::EmuWindow* secondary_window) {

@@ -250,6 +250,167 @@
           </layout>
          </widget>
         </item>
+        <item>
+         <widget class="QWidget" name="vblank_rate_layout" native="true">
+          <property name="toolTip">
+           <string>How often the 3DS screen refreshes (VBlank). 60Hz matches real hardware. Higher rates are meant to be used together with a cheat that raises the game's own frame rate cap. If the game cannot keep up, also raise Debug → CPU Clock Speed.</string>
+          </property>
+          <layout class="QHBoxLayout" name="vblank_rate_layout_inner">
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="vblank_rate_label">
+             <property name="text">
+              <string>Screen Refresh Rate (VBlank):</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QSpinBox" name="vblank_rate_spinbox">
+             <property name="specialValueText">
+              <string>60Hz (Default)</string>
+             </property>
+             <property name="suffix">
+              <string notr="true">Hz</string>
+             </property>
+             <property name="minimum">
+              <number>60</number>
+             </property>
+             <property name="maximum">
+              <number>360</number>
+             </property>
+             <property name="singleStep">
+              <number>10</number>
+             </property>
+             <property name="value">
+              <number>60</number>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="vblank_rate_spacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>40</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QWidget" name="turbo_vblank_rate_layout" native="true">
+          <property name="toolTip">
+           <string>Screen refresh rate (VBlank) used while turbo is on. A frame is presented on every VBlank, so a high rate can keep turbo from going above 100%. 60Hz is recommended. Below 60Hz only works with games that measure their own frame time (e.g. Monster Hunter 4G).</string>
+          </property>
+          <layout class="QHBoxLayout" name="turbo_vblank_rate_layout_inner">
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="turbo_vblank_rate_label">
+             <property name="text">
+              <string>Turbo Refresh Rate (VBlank):</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QSpinBox" name="turbo_vblank_rate_spinbox">
+             <property name="suffix">
+              <string notr="true">Hz</string>
+             </property>
+             <property name="minimum">
+              <number>30</number>
+             </property>
+             <property name="maximum">
+              <number>360</number>
+             </property>
+             <property name="singleStep">
+              <number>10</number>
+             </property>
+             <property name="value">
+              <number>60</number>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="turbo_vblank_rate_spacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>40</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="cpu_clock_rules_group">
+       <property name="title">
+        <string>Change CPU clock while a condition in game memory holds</string>
+       </property>
+       <property name="toolTip">
+        <string>Some games freeze or slow down in parts of the game (software keyboard, movies) when the CPU clock is raised. One rule per line: title ID, expression, == or !=, value, CPU clock %. Numbers are hex except the clock. Expression: hex numbers, + and [x] (read 4 bytes at x). The lowest clock of the rules that hold is used. The defaults are for Monster Hunter 4G (Japan).</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <layout class="QVBoxLayout" name="cpu_clock_rules_layout">
+        <item>
+         <widget class="QLabel" name="cpu_clock_rules_label">
+          <property name="text">
+           <string>One rule per line: title ID, expression, == or !=, value, CPU clock %  (e.g. 000400000011D700 [[0102E8DC]+520] == 1 100)</string>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPlainTextEdit" name="cpu_clock_rules">
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>90</height>
+           </size>
+          </property>
+          <property name="lineWrapMode">
+           <enum>QPlainTextEdit::NoWrap</enum>
+          </property>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>

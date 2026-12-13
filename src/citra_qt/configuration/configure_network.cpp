@@ -30,6 +30,7 @@ void ConfigureWeb::SetConfiguration() {
     ui->web_api_url_lineedit->setText(
         QString::fromStdString(Settings::values.web_api_url.GetValue()));
     ui->token_lineedit->setText(QString::fromStdString(Settings::values.network_token.GetValue()));
+    ui->toggle_auto_connect_last_room->setChecked(UISettings::values.auto_connect_last_room);
 
 #ifdef ENABLE_DISCORD_RPC
     ui->toggle_discordrpc->setChecked(UISettings::values.enable_discord_presence.GetValue());
@@ -43,6 +44,7 @@ void ConfigureWeb::ApplyConfiguration() {
 
     Settings::values.web_api_url = ui->web_api_url_lineedit->text().toStdString();
     Settings::values.network_token = ui->token_lineedit->text().toStdString();
+    UISettings::values.auto_connect_last_room = ui->toggle_auto_connect_last_room->isChecked();
 }
 
 void ConfigureWeb::RetranslateUI() {

@@ -514,6 +514,23 @@ struct Values {
     Setting<bool> use_cpu_jit{true, Keys::use_cpu_jit};
     Setting<bool> use_fastinterp{true, Keys::use_fastinterp};
     SwitchableSetting<s32, true> cpu_clock_percentage{100, 5, 400, Keys::cpu_clock_percentage};
+    // VBlank (screen refresh) rate in Hz. 60 = original 3DS (59.83 Hz). Higher values let games
+    // that measure their own frame time (e.g. Monster Hunter 4G with an fps cap cheat) render more
+    // frames.
+    Setting<s32, true> vblank_rate{60, 60, 360, Keys::vblank_rate};
+    // VBlank rate used while turbo is on. Each VBlank presents a frame, so a high rate can keep
+    // turbo from going above 100%. Below 60 is only for games that measure their own frame time.
+    Setting<s32, true> turbo_vblank_rate{60, 30, 360, Keys::turbo_vblank_rate};
+    // Rules that change the CPU clock while a condition in game memory holds, separated by ';'.
+    // Each rule: "<title ID> <expression> <== or !=> <value> <CPU clock %>", all numbers in hex
+    // except the clock. Expression: hex numbers, '+' and [x] (read 4 bytes at x). When several
+    // rules hold, the lowest clock is used. Defaults (Monster Hunter 4G JPN): software keyboard
+    // open ([[0102E8DC]+520] == 1) and pre-rendered movie playing ([[[01037BBC]+2E0]+14] != 0);
+    // both freeze or slow down when the CPU clock is raised.
+    Setting<bool> cpu_clock_rules_enabled{true, Keys::cpu_clock_rules_enabled};
+    Setting<std::string> cpu_clock_rules{"000400000011D700 [[0102E8DC]+520] == 1 100;"
+                                         "000400000011D700 [[[01037BBC]+2E0]+14] != 0 100",
+                                         Keys::cpu_clock_rules};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,
@@ -684,6 +701,9 @@ struct Values {
     SwitchableSetting<float, true> volume{1.f, 0.f, 1.f, Keys::volume};
     Setting<AudioCore::SinkType> output_type{AudioCore::SinkType::Auto, Keys::output_type};
     Setting<std::string> output_device{"Auto", Keys::output_device};
+    // Smallest audio output buffer, in samples at the native rate (32728 Hz). 512 = about 15.6 ms
+    // (the original value). Smaller values lower the audio latency but may cause crackling.
+    Setting<s32, true> audio_buffer_samples{512, 64, 4096, Keys::audio_buffer_samples};
 #ifdef ENABLE_QT
     Setting<bool> bypass_audio_effects{false, Keys::bypass_audio_effects};
 #endif
@@ -758,6 +778,11 @@ static inline void ResetTemporaryFrameLimit() {
 }
 static inline double GetFrameLimit() {
     return is_temporary_frame_limit ? temporary_frame_limit : values.frame_limit.GetValue();
+}
+// The temporary frame limit is only used while turbo is on.
+static inline s32 GetActiveVBlankRate() {
+    return is_temporary_frame_limit ? values.turbo_vblank_rate.GetValue()
+                                    : values.vblank_rate.GetValue();
 }
 
 } // namespace Settings

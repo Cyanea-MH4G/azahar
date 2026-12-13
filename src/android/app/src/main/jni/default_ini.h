@@ -132,6 +132,23 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # Range is any positive integer (but we suspect 25 - 400 is a good idea) Default is 100
 )") DECLARE_KEY(cpu_clock_percentage) BOOST_HANA_STRING(R"(
 
+# VBlank (screen refresh) rate in Hz. 60 (default) = original 3DS.
+# Higher values let games that measure their own frame time (e.g. Monster Hunter 4G with an
+# fps cap cheat) render more frames. Range: 60 - 360
+)") DECLARE_KEY(vblank_rate) BOOST_HANA_STRING(R"(
+
+# VBlank rate used while turbo is on. Range: 30 - 360, Default: 60
+)") DECLARE_KEY(turbo_vblank_rate) BOOST_HANA_STRING(R"(
+
+# Whether to change the CPU clock while a condition in game memory holds (rules below)
+# 0: Off, 1 (default): On
+)") DECLARE_KEY(cpu_clock_rules_enabled) BOOST_HANA_STRING(R"(
+
+# Rules separated by ';'. Each rule: "<title ID> <expression> <== or !=> <value> <CPU clock %>"
+# Numbers are hex except the clock. Expression: hex numbers, '+' and [x] (read 4 bytes at x).
+# When several rules hold, the lowest clock is used.
+)") DECLARE_KEY(cpu_clock_rules) BOOST_HANA_STRING(R"(
+
 [Renderer]
 # Whether to render using OpenGL
 # 1: OpenGL ES, 2: Vulkan (default)
@@ -487,6 +504,11 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # Which audio output device to use.
 # auto (default): Auto-select
 )") DECLARE_KEY(output_device) BOOST_HANA_STRING(R"(
+
+# Smallest amount of audio (in samples at the 3DS rate, 32728 Hz) handed to the audio output at a time.
+# Smaller values lower the audio latency but may cause crackling. Takes effect from the next game start.
+# Range: 64 - 4096, Default: 512 (about 16 ms)
+)") DECLARE_KEY(audio_buffer_samples) BOOST_HANA_STRING(R"(
 
 # Which audio input type to use.
 # 0 (default): Auto-select, 1: No audio input, 2: Static noise, 3: Cubeb (if available), 4: OpenAL (if available)

@@ -34,6 +34,14 @@ enum class StringSetting(
         CitraSettings.SECTION_CAMERA,
         "_back"
     ),
+
+    // Must match the default in src/common/settings.h (Monster Hunter 4G JPN)
+    CPU_CLOCK_RULES(
+        SettingKeys.cpu_clock_rules(),
+        CitraSettings.SECTION_CORE,
+        "000400000011D700 [[0102E8DC]+520] == 1 100;" +
+            "000400000011D700 [[[01037BBC]+2E0]+14] != 0 100"
+    ),
     WEB_API_URL(SettingKeys.web_api_url(), CitraSettings.SECTION_NETWORK, ""),
     NETWORK_TOKEN(SettingKeys.network_token(), CitraSettings.SECTION_NETWORK, "");
 

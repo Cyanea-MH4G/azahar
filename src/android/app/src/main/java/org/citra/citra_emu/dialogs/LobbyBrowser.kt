@@ -128,8 +128,17 @@ class LobbyBrowser(context: Context) : BottomSheetDialog(context) {
         Thread {
             val result = NetPlayManager.netPlayJoinRoom(room.ip, room.port, username, password)
 
+            val joinedRoomName = if (result == 0) NetPlayManager.currentRoomName() else ""
+
             handler.post {
                 if (result == 0) {
+                    NetPlayManager.saveLastRoom(context, room.ip, room.port.toString(), password)
+                    NetPlayManager.addRoomHistory(
+                        context,
+                        room.ip,
+                        room.port.toString(),
+                        joinedRoomName.ifEmpty { room.name }
+                    )
                     dismiss()
                     NetPlayDialog(context).show()
                 }

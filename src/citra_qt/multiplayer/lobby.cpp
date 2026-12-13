@@ -157,6 +157,11 @@ void Lobby::OnJoinRoom(const QModelIndex& source) {
     const std::string verify_UID =
         proxy->data(connection_index, LobbyItemHost::HostVerifyUIDRole).toString().toStdString();
 
+    UISettings::values.record_room_history_on_join = true;
+    UISettings::values.pending_room_ip = QString::fromStdString(ip);
+    UISettings::values.pending_room_port = QString::number(port);
+    UISettings::values.pending_room_password = QString::fromStdString(password);
+
     // Attempt to connect in a different thread
     QFuture<void> f = QtConcurrent::run([this, nickname, ip, port, password, verify_UID] {
         std::string token;

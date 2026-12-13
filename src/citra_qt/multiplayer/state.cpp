@@ -7,12 +7,15 @@
 #include <QIcon>
 #include <QMessageBox>
 #include <QStandardItemModel>
+#include <QtConcurrent/QtConcurrentRun>
 #include "citra_qt/multiplayer/client_room.h"
 #include "citra_qt/multiplayer/direct_connect.h"
 #include "citra_qt/multiplayer/host_room.h"
 #include "citra_qt/multiplayer/lobby.h"
 #include "citra_qt/multiplayer/message.h"
+#include "citra_qt/multiplayer/room_history.h"
 #include "citra_qt/multiplayer/state.h"
+#include "citra_qt/multiplayer/validation.h"
 #include "citra_qt/uisettings.h"
 #include "citra_qt/util/clickable_label.h"
 #include "common/logging/log.h"
@@ -120,7 +123,28 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
     if (state == Network::RoomMember::State::Joined ||
         state == Network::RoomMember::State::Moderator) {
 
-        OnOpenNetworkRoom();
+        const bool was_in_room = current_state == Network::RoomMember::State::Joined ||
+                                 current_state == Network::RoomMember::State::Moderator;
+        if (!was_in_room && UISettings::values.record_room_history_on_join) {
+            UISettings::values.record_room_history_on_join = false;
+            QString room_name;
+            if (auto member = Network::GetRoomMember().lock()) {
+                room_name = QString::fromStdString(member->GetRoomInformation().name);
+            }
+            RoomHistory::Add(UISettings::values.pending_room_ip,
+                             UISettings::values.pending_room_port, room_name);
+            UISettings::values.last_room_ip = UISettings::values.pending_room_ip;
+            UISettings::values.last_room_port = UISettings::values.pending_room_port;
+            UISettings::values.last_room_password = UISettings::values.pending_room_password;
+        }
+
+        if (silent_join) {
+            // Auto-connect: stay in the game, don't open the room window
+            silent_join = false;
+            LOG_INFO(Frontend, "Auto-connected to the last room");
+        } else {
+            OnOpenNetworkRoom();
+        }
         status_icon->setPixmap(QIcon::fromTheme(QStringLiteral("connected")).pixmap(16));
         status_text->setText(tr("Connected"));
         leave_room->setEnabled(true);
@@ -135,8 +159,59 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
     current_state = state;
 }
 
+void MultiplayerState::AutoConnectLastRoom() {
+    if (!UISettings::values.auto_connect_last_room || UISettings::values.last_room_ip.isEmpty()) {
+        return;
+    }
+    auto member = Network::GetRoomMember().lock();
+    if (!member || member->IsConnected() ||
+        member->GetState() == Network::RoomMember::State::Joining) {
+        return;
+    }
+
+    bool port_ok = false;
+    const uint port = UISettings::values.last_room_port.toUInt(&port_ok);
+    if (!port_ok || port == 0 || port > 65535) {
+        return;
+    }
+
+    QString nickname = QString::fromStdString(Service::CFG::GetUsername(system));
+    Validation validation;
+    int pos = 0;
+    if (validation.GetNickname()->validate(nickname, pos) != QValidator::Acceptable) {
+        LOG_WARNING(Frontend, "Auto-connect skipped: the console username is not valid");
+        return;
+    }
+
+    silent_join = true;
+    UISettings::values.record_room_history_on_join = true;
+    UISettings::values.pending_room_ip = UISettings::values.last_room_ip;
+    UISettings::values.pending_room_port = UISettings::values.last_room_port;
+    UISettings::values.pending_room_password = UISettings::values.last_room_password;
+
+    const std::string nickname_str = nickname.toStdString();
+    const std::string ip = UISettings::values.last_room_ip.toStdString();
+    const std::string password = UISettings::values.last_room_password.toStdString();
+    const std::string console_id = Service::CFG::GetConsoleIdHash(system);
+    const auto mac = Service::CFG::GetConsoleMacAddress(system);
+    auto_connect_future = QtConcurrent::run([nickname_str, console_id, ip, port, mac, password] {
+        if (auto room_member = Network::GetRoomMember().lock()) {
+            room_member->Join(nickname_str, console_id, ip.c_str(), static_cast<u16>(port), 0, mac,
+                              password);
+        }
+    });
+}
+
 void MultiplayerState::OnNetworkError(const Network::RoomMember::Error& error) {
     LOG_DEBUG(Frontend, "Network Error: {}", Network::GetErrorStr(error));
+    if (silent_join) {
+        // Auto-connect failed: log only, no popup and no retry
+        silent_join = false;
+        UISettings::values.record_room_history_on_join = false;
+        LOG_WARNING(Frontend, "Auto-connect to the last room failed: {}",
+                    Network::GetErrorStr(error));
+        return;
+    }
     switch (error) {
     case Network::RoomMember::Error::LostConnection:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::LOST_CONNECTION);

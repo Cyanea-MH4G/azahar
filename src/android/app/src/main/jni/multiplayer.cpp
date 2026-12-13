@@ -211,8 +211,16 @@ NetPlayStatus AndroidMultiplayer::NetPlayJoinRoom(const std::string& ipaddress, 
     member->Join(username, Service::CFG::GetConsoleIdHash(system), ipaddress.c_str(), port, 0,
                  Network::NoPreferredMac, password);
 
-    // Wait a bit for the connection and join process to complete
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    // Wait for the join process to complete. A fixed 500 ms wait was too short for rooms reached
+    // over the internet or a VPN (e.g. Tailscale), which then failed with a wrong error even though
+    // the join succeeded a moment later. Poll while still joining, for up to 5 seconds.
+    for (int waited_ms = 0; waited_ms < 5000; waited_ms += 50) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        const auto state = member->GetState();
+        if (state != Network::RoomMember::State::Joining) {
+            break;
+        }
+    }
 
     if (member->GetState() == Network::RoomMember::State::Joined ||
         member->GetState() == Network::RoomMember::State::Moderator) {

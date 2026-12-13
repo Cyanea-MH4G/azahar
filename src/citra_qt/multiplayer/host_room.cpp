@@ -199,6 +199,7 @@ void HostRoomWindow::Host() {
             }
         }
 #endif
+        UISettings::values.record_room_history_on_join = false;
         member->Join(ui->username->text().toStdString(), Service::CFG::GetConsoleIdHash(system),
                      "127.0.0.1", static_cast<u16>(port), 0,
                      Service::CFG::GetConsoleMacAddress(system), password, token);

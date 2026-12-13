@@ -83,6 +83,13 @@ void ConfigureGeneral::SetConfiguration() {
         ui->turbo_limit->setValue(SettingsToSlider(Settings::values.turbo_limit.GetValue()));
         ui->turbo_limit_display_label->setText(
             QStringLiteral("%1%").arg(Settings::values.turbo_limit.GetValue()));
+        ui->vblank_rate_spinbox->setValue(Settings::values.vblank_rate.GetValue());
+        ui->turbo_vblank_rate_spinbox->setValue(Settings::values.turbo_vblank_rate.GetValue());
+        ui->cpu_clock_rules_group->setChecked(Settings::values.cpu_clock_rules_enabled.GetValue());
+        ui->cpu_clock_rules->setPlainText(
+            QString::fromStdString(Settings::values.cpu_clock_rules.GetValue())
+                .split(QLatin1Char(';'), Qt::SkipEmptyParts)
+                .join(QLatin1Char('\n')));
 
         ui->toggle_check_exit->setChecked(UISettings::values.confirm_before_closing.GetValue());
         ui->toggle_background_pause->setChecked(
@@ -178,6 +185,17 @@ void ConfigureGeneral::ApplyConfiguration() {
         [this](s32) { return ui->screenshot_dir_path->text().toStdString(); });
 
     if (Settings::IsConfiguringGlobal()) {
+        Settings::values.vblank_rate = ui->vblank_rate_spinbox->value();
+        Settings::values.turbo_vblank_rate = ui->turbo_vblank_rate_spinbox->value();
+        Settings::values.cpu_clock_rules_enabled = ui->cpu_clock_rules_group->isChecked();
+        QStringList rules;
+        for (const QString& line : ui->cpu_clock_rules->toPlainText().split(QLatin1Char('\n'))) {
+            const QString rule = line.trimmed();
+            if (!rule.isEmpty()) {
+                rules.append(rule);
+            }
+        }
+        Settings::values.cpu_clock_rules = rules.join(QLatin1Char(';')).toStdString();
         UISettings::values.confirm_before_closing = ui->toggle_check_exit->isChecked();
         UISettings::values.pause_when_in_background = ui->toggle_background_pause->isChecked();
         UISettings::values.mute_when_in_background = ui->toggle_background_mute->isChecked();
@@ -215,6 +233,9 @@ void ConfigureGeneral::SetupPerGameUI() {
     });
 
     ui->turbo_limit->setVisible(false);
+    ui->vblank_rate_layout->setVisible(false);
+    ui->turbo_vblank_rate_layout->setVisible(false);
+    ui->cpu_clock_rules_group->setVisible(false);
     ui->general_group->setVisible(false);
     ui->button_reset_defaults->setVisible(false);
     ui->toggle_gamemode->setVisible(false);

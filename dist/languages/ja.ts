@@ -298,6 +298,21 @@ This would ban both their forum username and their IP address.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling when the PC is busy. Takes effect from the next game start.</source>
+        <translation>音の出力に一度に渡す音の最小量（3DSの周波数 32728Hz でのサンプル数）。標準は 512（約16ms）です。小さくすると音の遅延が減りますが、PCが忙しいときに音が途切れることがあります。次にゲームを起動したときから反映されます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>Audio Buffer Size</source>
+        <translation>オーディオバッファのサイズ</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source> samples</source>
+        <translation> サンプル</translation>
+    </message>
+    <message>
         <location filename="../../src/citra_qt/configuration/configure_audio.ui" line="117"/>
         <source>Use global volume</source>
         <translation>グローバル音量を使用します</translation>
@@ -362,6 +377,21 @@ This would ban both their forum username and their IP address.</source>
         <location filename="../../src/citra_qt/configuration/configure_audio.cpp" line="36"/>
         <source>Auto</source>
         <translation>自動</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling when the PC is busy. Takes effect from the next game start.</source>
+        <translation>音の出力に一度に渡す音の最小量です（3DS のサンプリングレート 32728Hz でのサンプル数）。512（約16ミリ秒）が標準です。小さくすると音の遅延が減りますが、PC が忙しいときに音が途切れることがあります。次にゲームを起動したときから反映されます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source>Audio Buffer Size</source>
+        <translation>オーディオバッファサイズ</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_audio.ui"/>
+        <source> samples</source>
+        <translation> サンプル</translation>
     </message>
 </context>
 <context>
@@ -1359,6 +1389,46 @@ Would you like to ignore the error and continue?</source>
         <location filename="../../src/citra_qt/configuration/configure_general.ui" line="195"/>
         <source>Turbo Speed Limit:</source>
         <translation>ターボ制限:</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>How often the 3DS screen refreshes (VBlank). 60Hz matches real hardware. Higher rates are meant to be used together with a cheat that raises the game&apos;s own frame rate cap. If the game cannot keep up, also raise Debug → CPU Clock Speed.</source>
+        <translation>3DSの画面の更新回数(VBlank)。60Hzが実機と同じです。120Hz以上は、ゲーム側のfps上限を上げるチートと組み合わせて使います。足りないときは デバッグ → CPU周波数 も上げてください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Screen Refresh Rate (VBlank):</source>
+        <translation>画面の更新レート (VBlank):</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>60Hz (Default)</source>
+        <translation>60Hz (標準)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Change CPU clock while a condition in game memory holds</source>
+        <translation>ゲームのメモリの条件で CPU周波数を変える</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Some games freeze or slow down in parts of the game (software keyboard, movies) when the CPU clock is raised. One rule per line: title ID, expression, == or !=, value, CPU clock %. Numbers are hex except the clock. Expression: hex numbers, + and [x] (read 4 bytes at x). The lowest clock of the rules that hold is used. The defaults are for Monster Hunter 4G (Japan).</source>
+        <translation>CPU周波数を上げていると、場面によって(キーボード入力、ムービー)止まったり遅くなったりするゲームがあります。1 行に 1 つ: タイトルID、式、== か !=、値、CPU周波数(%)。CPU周波数以外は 16 進数。式は 16 進数、+、[x](x の 4 バイトを読む)。条件を満たすルールのうち一番低い CPU周波数を使います。初期値はモンスターハンター4G(日本版)用です。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>One rule per line: title ID, expression, == or !=, value, CPU clock %  (e.g. 000400000011D700 [[0102E8DC]+520] == 1 100)</source>
+        <translation>1 行に 1 つ: タイトルID、式、== か !=、値、CPU周波数(%)  (例: 000400000011D700 [[0102E8DC]+520] == 1 100)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Screen refresh rate (VBlank) used while turbo is on. A frame is presented on every VBlank, so a high rate can keep turbo from going above 100%. 60Hz is recommended. Below 60Hz only works with games that measure their own frame time (e.g. Monster Hunter 4G).</source>
+        <translation>ターボ中に使う画面の更新レート(VBlank)。VBlankごとに画面を出すので、高いとターボで100%を超えられないことがあります。60Hzがおすすめです。60Hz未満は、経過時間でゲームが進むソフト(MH4G など)向けです。</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_general.ui"/>
+        <source>Turbo Refresh Rate (VBlank):</source>
+        <translation>ターボ時の更新レート (VBlank):</translation>
     </message>
     <message>
         <location filename="../../src/citra_qt/configuration/configure_general.ui" line="259"/>
@@ -4208,6 +4278,11 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <source>Network Token:</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_network.ui" line="56"/>
+        <source>Auto-connect to the last room when a game starts</source>
+        <translation>ゲーム起動時に最後のルームへ自動接続</translation>
+    </message>
 </context>
 <context>
     <name>ControllerSequenceDialog</name>
@@ -4263,6 +4338,26 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <location filename="../../src/citra_qt/multiplayer/direct_connect.ui" line="153"/>
         <source>Connect</source>
         <translation>接続</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/direct_connect.cpp" line="40"/>
+        <source>Recent rooms</source>
+        <translation>最近の接続先</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/direct_connect.cpp" line="43"/>
+        <source>Clear history</source>
+        <translation>履歴を消去</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/direct_connect.cpp" line="75"/>
+        <source>(select a room)</source>
+        <translation>(接続先を選択)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/direct_connect.cpp" line="77"/>
+        <source>(no name)</source>
+        <translation>(名前なし)</translation>
     </message>
 </context>
 <context>

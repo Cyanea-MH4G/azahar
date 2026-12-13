@@ -159,6 +159,103 @@ object NetPlayManager {
         prefs.edit().putString("NetPlayRoomPort", port).apply()
     }
 
+    // Recently joined rooms. Stored newest first as lines of "ip\tport\tname".
+    data class RoomHistoryEntry(val ip: String, val port: String, val name: String)
+
+    private const val ROOM_HISTORY_KEY = "NetPlayRoomHistory"
+    private const val ROOM_HISTORY_MAX = 10
+
+    fun getRoomHistory(context: Context): List<RoomHistoryEntry> {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val raw = prefs.getString(ROOM_HISTORY_KEY, "") ?: ""
+        return raw.split("\n").mapNotNull { line ->
+            val parts = line.split("\t")
+            if (parts.size >= 2 && parts[0].isNotBlank()) {
+                RoomHistoryEntry(parts[0], parts[1], parts.getOrElse(2) { "" })
+            } else {
+                null
+            }
+        }
+    }
+
+    fun addRoomHistory(context: Context, ip: String, port: String, name: String) {
+        val clean = { text: String -> text.replace("\t", " ").replace("\n", " ").trim() }
+        val entry = RoomHistoryEntry(clean(ip), clean(port), clean(name))
+        if (entry.ip.isEmpty()) return
+        val history = getRoomHistory(context).filterNot {
+            it.ip == entry.ip && it.port == entry.port
+        }
+        val updated = (listOf(entry) + history).take(ROOM_HISTORY_MAX)
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putString(
+                ROOM_HISTORY_KEY,
+                updated.joinToString("\n") { "${it.ip}\t${it.port}\t${it.name}" }
+            )
+            .apply()
+    }
+
+    fun clearRoomHistory(context: Context) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .remove(ROOM_HISTORY_KEY).apply()
+    }
+
+    // Auto-connect to the last joined room when a game starts. It tries once; a failure is only
+    // logged (no retry, no toast).
+    private const val AUTO_CONNECT_KEY = "NetPlayAutoConnect"
+    private const val LAST_ROOM_IP_KEY = "NetPlayLastRoomIp"
+    private const val LAST_ROOM_PORT_KEY = "NetPlayLastRoomPort"
+    private const val LAST_ROOM_PASSWORD_KEY = "NetPlayLastRoomPassword"
+
+    // True while an automatic join is running: connection status toasts are not shown
+    @Volatile
+    private var silentJoin = false
+
+    fun isAutoConnectEnabled(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(AUTO_CONNECT_KEY, false)
+
+    fun setAutoConnectEnabled(context: Context, enabled: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putBoolean(AUTO_CONNECT_KEY, enabled).apply()
+    }
+
+    /** Remembers the room of the last successful join (used by auto-connect). */
+    fun saveLastRoom(context: Context, ip: String, port: String, password: String) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putString(LAST_ROOM_IP_KEY, ip.trim())
+            .putString(LAST_ROOM_PORT_KEY, port.trim())
+            .putString(LAST_ROOM_PASSWORD_KEY, password)
+            .apply()
+    }
+
+    /** Called when a game starts. Joins the last room once, silently. */
+    fun autoConnectLastRoom(context: Context) {
+        if (!isAutoConnectEnabled(context) || silentJoin) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val ip = prefs.getString(LAST_ROOM_IP_KEY, "") ?: ""
+        val port = (prefs.getString(LAST_ROOM_PORT_KEY, "") ?: "").toIntOrNull()
+        val password = prefs.getString(LAST_ROOM_PASSWORD_KEY, "") ?: ""
+        if (ip.isEmpty() || port == null || port !in 1..65535) return
+        if (!isUsernameValid() || netPlayIsJoined()) return
+
+        silentJoin = true
+        Thread({
+            val result = try {
+                netPlayJoinRoom(ip, port, getUsername(), password)
+            } catch (e: Exception) {
+                NetPlayStatus.UNKNOWN_ERROR
+            }
+            Log.info("[NetPlay] Auto-connect to $ip:$port -> $result")
+            // Keep toasts quiet a little longer so late status messages of this join are hidden
+            Handler(Looper.getMainLooper()).postDelayed({ silentJoin = false }, 3000)
+        }, "NetPlayAutoConnect").start()
+    }
+
+    /** Name of the room we are currently in, or "" if unknown. */
+    fun currentRoomName(): String {
+        val infos = netPlayRoomInfo()
+        return if (infos.isNotEmpty()) infos[0].split("|")[0] else ""
+    }
+
     private val chatMessages = mutableListOf<ChatMessage>()
     private var isChatOpen = false
 
@@ -211,7 +308,8 @@ object NetPlayManager {
         }
 
         Handler(Looper.getMainLooper()).post {
-            if (!isChatOpen) {
+            val quiet = silentJoin && type <= NetPlayStatus.MEMBER_JOIN
+            if (!isChatOpen && !quiet) {
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         }

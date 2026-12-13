@@ -9,6 +9,10 @@
 #include <QFutureWatcher>
 #include "citra_qt/multiplayer/validation.h"
 
+class QComboBox;
+class QLabel;
+class QPushButton;
+
 namespace Ui {
 class DirectConnect;
 }
@@ -38,14 +42,21 @@ signals:
 
 private slots:
     void OnConnection();
+    void OnHistorySelected(int index);
 
 private:
     void Connect();
     void BeginConnecting();
     void EndConnecting();
+    void PopulateHistory();
 
     QFutureWatcher<void>* watcher;
     std::unique_ptr<Ui::DirectConnect> ui;
     Core::System& system;
     Validation validation;
+
+    // Recently joined rooms (see room_history.h)
+    QLabel* history_label = nullptr;
+    QComboBox* history_combo = nullptr;
+    QPushButton* clear_history_button = nullptr;
 };

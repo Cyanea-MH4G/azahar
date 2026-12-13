@@ -306,6 +306,7 @@ void QtConfig::ReadAudioValues() {
     if (global) {
         ReadBasicSetting(Settings::values.output_type);
         ReadBasicSetting(Settings::values.output_device);
+        ReadBasicSetting(Settings::values.audio_buffer_samples);
         ReadBasicSetting(Settings::values.bypass_audio_effects);
         ReadBasicSetting(Settings::values.input_type);
         ReadBasicSetting(Settings::values.input_device);
@@ -492,6 +493,10 @@ void QtConfig::ReadCoreValues() {
     ReadGlobalSetting(Settings::values.cpu_clock_percentage);
 
     if (global) {
+        ReadBasicSetting(Settings::values.vblank_rate);
+        ReadBasicSetting(Settings::values.turbo_vblank_rate);
+        ReadBasicSetting(Settings::values.cpu_clock_rules_enabled);
+        ReadBasicSetting(Settings::values.cpu_clock_rules);
         ReadBasicSetting(Settings::values.use_cpu_jit);
         ReadBasicSetting(Settings::values.use_fastinterp);
         ReadBasicSetting(Settings::values.delay_start_for_lle_modules);
@@ -629,6 +634,16 @@ void QtConfig::ReadMultiplayerValues() {
     UISettings::values.game_id = ReadSetting(Settings::QKeys::game_id, 0).toULongLong();
     UISettings::values.room_description =
         ReadSetting(Settings::QKeys::room_description, QString{}).toString();
+    UISettings::values.room_history =
+        ReadSetting(QStringLiteral("room_history"), QStringList{}).toStringList();
+    UISettings::values.auto_connect_last_room =
+        ReadSetting(QStringLiteral("auto_connect_last_room"), false).toBool();
+    UISettings::values.last_room_ip =
+        ReadSetting(QStringLiteral("last_room_ip"), QString{}).toString();
+    UISettings::values.last_room_port =
+        ReadSetting(QStringLiteral("last_room_port"), QString{}).toString();
+    UISettings::values.last_room_password =
+        ReadSetting(QStringLiteral("last_room_password"), QString{}).toString();
     UISettings::values.multiplayer_filter_text =
         ReadSetting(Settings::QKeys::multiplayer_filter_text, QString{}).toString();
     UISettings::values.multiplayer_filter_games_owned =
@@ -974,6 +989,7 @@ void QtConfig::SaveAudioValues() {
     if (global) {
         WriteBasicSetting(Settings::values.output_type);
         WriteBasicSetting(Settings::values.output_device);
+        WriteBasicSetting(Settings::values.audio_buffer_samples);
         WriteBasicSetting(Settings::values.bypass_audio_effects);
         WriteBasicSetting(Settings::values.input_type);
         WriteBasicSetting(Settings::values.input_device);
@@ -1097,6 +1113,10 @@ void QtConfig::SaveCoreValues() {
     WriteGlobalSetting(Settings::values.cpu_clock_percentage);
 
     if (global) {
+        WriteBasicSetting(Settings::values.vblank_rate);
+        WriteBasicSetting(Settings::values.turbo_vblank_rate);
+        WriteBasicSetting(Settings::values.cpu_clock_rules_enabled);
+        WriteBasicSetting(Settings::values.cpu_clock_rules);
         WriteBasicSetting(Settings::values.use_cpu_jit);
         WriteBasicSetting(Settings::values.use_fastinterp);
         WriteBasicSetting(Settings::values.delay_start_for_lle_modules);
@@ -1219,6 +1239,13 @@ void QtConfig::SaveMultiplayerValues() {
     WriteSetting(Settings::QKeys::max_player, UISettings::values.max_player, 8);
     WriteSetting(Settings::QKeys::game_id, UISettings::values.game_id, 0);
     WriteSetting(Settings::QKeys::room_description, UISettings::values.room_description, QString{});
+    WriteSetting(QStringLiteral("room_history"), UISettings::values.room_history, QStringList{});
+    WriteSetting(QStringLiteral("auto_connect_last_room"),
+                 UISettings::values.auto_connect_last_room, false);
+    WriteSetting(QStringLiteral("last_room_ip"), UISettings::values.last_room_ip, QString{});
+    WriteSetting(QStringLiteral("last_room_port"), UISettings::values.last_room_port, QString{});
+    WriteSetting(QStringLiteral("last_room_password"), UISettings::values.last_room_password,
+                 QString{});
     WriteSetting(Settings::QKeys::multiplayer_filter_text,
                  UISettings::values.multiplayer_filter_text, QString{});
     WriteSetting(Settings::QKeys::multiplayer_filter_games_owned,

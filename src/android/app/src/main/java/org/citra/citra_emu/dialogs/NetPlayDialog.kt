@@ -97,6 +97,10 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                         }
                     }
 
+                    switchAutoConnect.isChecked = NetPlayManager.isAutoConnectEnabled(context)
+                    switchAutoConnect.setOnCheckedChangeListener { _, isChecked ->
+                        NetPlayManager.setAutoConnectEnabled(context, isChecked)
+                    }
                     btnCreate.setOnClickListener {
                         showNetPlayInputDialog(true)
                         dismiss()
@@ -337,6 +341,10 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
         binding.ipPort.setText(NetPlayManager.getRoomPort(activity))
         binding.username.setText(NetPlayManager.getUsername())
 
+        if (!isCreateRoom) {
+            setupRoomHistory(activity, binding)
+        }
+
         binding.dropdownPreferedGameName.apply {
             setAdapter(
                 ArrayAdapter(
@@ -423,13 +431,15 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                 return@setOnClickListener
             }
 
-            if (ipAddress.length < 7 || username.length < 5) {
+            if (ipAddress.length < 7 || username.length < 4) {
                 Toast.makeText(activity, R.string.multiplayer_input_invalid, Toast.LENGTH_LONG)
                     .show()
                 binding.btnConfirm.isEnabled = true
                 binding.btnConfirm.text = activity.getString(R.string.original_button_text)
             } else {
-                Handler(Looper.getMainLooper()).post {
+                val mainHandler = Handler(Looper.getMainLooper())
+                // Joining can take a few seconds over the internet / a VPN, so don't block the UI
+                Thread {
                     val result = if (isCreateRoom) {
                         NetPlayManager.netPlayCreateRoom(
                             ipAddress,
@@ -444,34 +454,87 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                     } else {
                         NetPlayManager.netPlayJoinRoom(ipAddress, port, username, password)
                     }
+                    val joinedRoomName =
+                        if (result == 0 && !isCreateRoom) NetPlayManager.currentRoomName() else ""
 
-                    if (result == 0) {
-                        NetPlayManager.setRoomPort(activity, portStr)
-                        if (!isCreateRoom) NetPlayManager.setRoomAddress(activity, ipAddress)
-                        Toast.makeText(
-                            CitraApplication.appContext,
-                            if (isCreateRoom) {
-                                R.string.multiplayer_create_room_success
-                            } else {
-                                R.string.multiplayer_join_room_success
-                            },
-                            Toast.LENGTH_LONG
-                        ).show()
-                        dialog.dismiss()
-                    } else {
-                        Toast.makeText(
-                            activity,
-                            R.string.multiplayer_could_not_connect,
-                            Toast.LENGTH_LONG
-                        ).show()
-                        binding.btnConfirm.isEnabled = true
-                        binding.btnConfirm.text = activity.getString(R.string.original_button_text)
+                    mainHandler.post {
+                        if (result == 0) {
+                            NetPlayManager.setRoomPort(activity, portStr)
+                            if (!isCreateRoom) {
+                                NetPlayManager.setRoomAddress(activity, ipAddress)
+                                NetPlayManager.saveLastRoom(activity, ipAddress, portStr, password)
+                                NetPlayManager.addRoomHistory(
+                                    activity,
+                                    ipAddress,
+                                    portStr,
+                                    joinedRoomName
+                                )
+                            }
+                            Toast.makeText(
+                                CitraApplication.appContext,
+                                if (isCreateRoom) {
+                                    R.string.multiplayer_create_room_success
+                                } else {
+                                    R.string.multiplayer_join_room_success
+                                },
+                                Toast.LENGTH_LONG
+                            ).show()
+                            dialog.dismiss()
+                        } else {
+                            Toast.makeText(
+                                activity,
+                                R.string.multiplayer_could_not_connect,
+                                Toast.LENGTH_LONG
+                            ).show()
+                            binding.btnConfirm.isEnabled = true
+                            binding.btnConfirm.text =
+                                activity.getString(R.string.original_button_text)
+                        }
                     }
-                }
+                }.start()
             }
         }
 
         dialog.show()
+    }
+
+    /** Fills the "Recent rooms" dropdown of the Join dialog. Picking an entry fills IP and port. */
+    private fun setupRoomHistory(
+        activity: android.app.Activity,
+        binding: DialogMultiplayerRoomBinding
+    ) {
+        val history = NetPlayManager.getRoomHistory(activity)
+        if (history.isEmpty()) {
+            binding.roomHistory.visibility = View.GONE
+            return
+        }
+
+        val labels = history.map { entry ->
+            val name = entry.name.ifEmpty {
+                activity.getString(R.string.multiplayer_room_history_unnamed)
+            }
+            "$name  (${entry.ip}:${entry.port})"
+        } + activity.getString(R.string.multiplayer_room_history_clear)
+
+        binding.roomHistory.visibility = View.VISIBLE
+        binding.dropdownRoomHistory.setAdapter(
+            ArrayAdapter(activity, R.layout.dropdown_item, labels)
+        )
+        binding.dropdownRoomHistory.setOnItemClickListener { _, _, position, _ ->
+            if (position < history.size) {
+                binding.ipAddress.setText(history[position].ip)
+                binding.ipPort.setText(history[position].port)
+            } else {
+                NetPlayManager.clearRoomHistory(activity)
+                binding.dropdownRoomHistory.setText("", false)
+                binding.roomHistory.visibility = View.GONE
+                Toast.makeText(
+                    activity,
+                    R.string.multiplayer_room_history_cleared,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     private fun showModerationDialog() {

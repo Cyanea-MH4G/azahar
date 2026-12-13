@@ -104,6 +104,8 @@
     <!-- Audio settings strings -->
     <string name="audio_volume">音量</string>
     <string name="simulate_headphones_plugged">ヘッドホンの接続をシミュレートする</string>
+    <string name="audio_buffer_samples">音声バッファのサイズ</string>
+    <string name="audio_buffer_samples_description">一度に音声出力へ渡す音の最小量です(3DS の 32728 Hz でのサンプル数)。初期値は 512(約 16 ミリ秒)。小さくすると音の遅れが減りますが、音が途切れることがあります。次にゲームを起動したときから反映されます。</string>
     <!-- Debug settings strings -->
     <string name="cpu_jit">CPU JITを有効化</string>
     <string name="instant_debug_log_description">デバッグログを即座にファイルに書き込みます。Azaharがクラッシュしてログが途切れるときに有効にしてください。</string>
@@ -300,4 +302,17 @@
     <string name="multiplayer_room_name">ルーム名</string>
     <string name="update_available"> アップデートがあります</string>
     <string name="update_check_channel">アップデートチャネル</string>
-    </resources>
+    <string name="multiplayer_auto_connect">ゲーム起動時に最後のルームへ自動接続</string>
+    <string name="multiplayer_room_history">最近の接続先</string>
+    <string name="multiplayer_room_history_clear">履歴を消去</string>
+    <string name="multiplayer_room_history_cleared">接続先の履歴を消去しました</string>
+    <string name="multiplayer_room_history_unnamed">(名前なし)</string>
+    <string name="vblank_rate">VBlank の更新レート</string>
+    <string name="vblank_rate_description">エミュレートする3DSの画面の更新レートです。60Hz が本来の値です。fps チートと高い CPU クロックと組み合わせて上げると(例: 120)、一部のゲームを高いフレームレートで遊べます。</string>
+    <string name="turbo_vblank_rate">ターボ時の VBlank</string>
+    <string name="turbo_vblank_rate_description">ターボ中に使う VBlank の更新レートです。高すぎるとターボが 100% を超えなくなることがあります。</string>
+    <string name="cpu_clock_rules_enabled">CPU クロックのルール</string>
+    <string name="cpu_clock_rules_enabled_description">ゲームのメモリが条件に合う間だけ CPU クロックを下げます(例: MH4G のキーボード入力中やムービー再生中。CPU クロックが高いと固まったり遅くなったりします)。</string>
+    <string name="cpu_clock_rules">CPU クロックのルール一覧</string>
+    <string name="cpu_clock_rules_description" formatted="false">セミコロン(;)区切りで指定します。1件の書式: &lt;タイトルID&gt; &lt;式&gt; &lt;== か !=&gt; &lt;値&gt; &lt;CPUクロック%&gt;</string>
+</resources>

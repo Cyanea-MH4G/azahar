@@ -159,6 +159,22 @@ struct Values {
     QString room_description;
     std::pair<std::vector<std::string>, std::vector<std::string>> ban_list;
 
+    // Recently joined rooms, newest first ("ip\tport\tname"). See multiplayer/room_history.h
+    QStringList room_history;
+    // Not saved: set right before joining from Direct Connect / the lobby, so the next successful
+    // join is added to room_history (joins of our own hosted room are not recorded)
+    bool record_room_history_on_join = false;
+    // Not saved: the room being joined (filled by Direct Connect / the lobby / auto-connect)
+    QString pending_room_ip;
+    QString pending_room_port;
+    QString pending_room_password;
+
+    // Auto-connect to the last joined room when a game starts (one try, no popups)
+    bool auto_connect_last_room = false;
+    QString last_room_ip;
+    QString last_room_port;
+    QString last_room_password;
+
     QString multiplayer_filter_text;
     bool multiplayer_filter_games_owned;
     bool multiplayer_filter_hide_empty;

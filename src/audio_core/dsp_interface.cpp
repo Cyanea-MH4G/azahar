@@ -125,7 +125,10 @@ void DspInterface::DrainFifoBacklog(std::size_t num_frames) {
     // being needed remains queued during a stall or at stream start. That extra data delays all
     // later audio by its length, for the entire session.
     constexpr std::size_t window_frames = native_sample_rate;
-    constexpr std::size_t kept_frames = native_sample_rate / 100;
+    // 10 ms at the default buffer size (512 samples); scaled with Settings::audio_buffer_samples.
+    const std::size_t kept_frames =
+        std::max<std::size_t>(32, static_cast<std::size_t>(native_sample_rate / 100) *
+                                      Settings::values.audio_buffer_samples.GetValue() / 512);
 
     fifo_low_fill = std::min(fifo_low_fill, fifo.Size());
     backlog_window_frames += num_frames;

@@ -4,13 +4,17 @@
 
 #include <QComboBox>
 #include <QFuture>
+#include <QHBoxLayout>
 #include <QIntValidator>
+#include <QLabel>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QString>
 #include <QtConcurrent/QtConcurrentRun>
 #include "citra_qt/citra_qt.h"
 #include "citra_qt/multiplayer/direct_connect.h"
 #include "citra_qt/multiplayer/message.h"
+#include "citra_qt/multiplayer/room_history.h"
 #include "citra_qt/multiplayer/validation.h"
 #include "citra_qt/uisettings.h"
 #include "core/hle/service/cfg/cfg.h"
@@ -35,6 +39,24 @@ DirectConnectWindow::DirectConnectWindow(Core::System& system_, QWidget* parent)
     ui->port->setValidator(validation.GetPort());
     ui->port->setText(UISettings::values.port);
 
+    // Recently joined rooms: picking one fills the address and port
+    auto* history_layout = new QHBoxLayout;
+    history_label = new QLabel(tr("Recent rooms"), this);
+    history_combo = new QComboBox(this);
+    history_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    clear_history_button = new QPushButton(tr("Clear history"), this);
+    history_layout->addWidget(history_label);
+    history_layout->addWidget(history_combo, 1);
+    history_layout->addWidget(clear_history_button);
+    ui->verticalLayout_2->insertLayout(0, history_layout);
+    connect(history_combo, qOverload<int>(&QComboBox::activated), this,
+            &DirectConnectWindow::OnHistorySelected);
+    connect(clear_history_button, &QPushButton::clicked, this, [this] {
+        RoomHistory::Clear();
+        PopulateHistory();
+    });
+    PopulateHistory();
+
     // TODO(jroweboy): Show or hide the connection options based on the current value of the combo
     // box. Add this back in when the traversal server support is added.
     connect(ui->connect, &QPushButton::clicked, this, &DirectConnectWindow::Connect);
@@ -44,11 +66,37 @@ DirectConnectWindow::~DirectConnectWindow() = default;
 
 void DirectConnectWindow::RetranslateUi() {
     ui->retranslateUi(this);
+    history_label->setText(tr("Recent rooms"));
+    clear_history_button->setText(tr("Clear history"));
+    PopulateHistory();
 }
 
 void DirectConnectWindow::showEvent(QShowEvent* event) {
     ui->nickname->setText(QString::fromStdString(Service::CFG::GetUsername(system)));
+    PopulateHistory();
     QDialog::showEvent(event);
+}
+
+void DirectConnectWindow::PopulateHistory() {
+    const auto entries = RoomHistory::Load();
+    history_combo->clear();
+    history_combo->addItem(tr("(select a room)"));
+    for (const auto& entry : entries) {
+        const QString name = entry.name.isEmpty() ? tr("(no name)") : entry.name;
+        history_combo->addItem(QStringLiteral("%1  (%2:%3)").arg(name, entry.ip, entry.port));
+    }
+    history_combo->setEnabled(!entries.empty());
+    clear_history_button->setEnabled(!entries.empty());
+}
+
+void DirectConnectWindow::OnHistorySelected(int index) {
+    const auto entries = RoomHistory::Load();
+    if (index <= 0 || index > static_cast<int>(entries.size())) {
+        return;
+    }
+    const auto& entry = entries[index - 1];
+    ui->ip->setText(entry.ip);
+    ui->port->setText(entry.port);
 }
 
 void DirectConnectWindow::Connect() {
@@ -83,6 +131,12 @@ void DirectConnectWindow::Connect() {
     UISettings::values.ip = ui->ip->text();
     UISettings::values.port =
         !ui->port->text().isEmpty() ? ui->port->text() : UISettings::values.port;
+
+    // Add this room to the history once the join succeeds (see MultiplayerState)
+    UISettings::values.record_room_history_on_join = true;
+    UISettings::values.pending_room_ip = ui->ip->text();
+    UISettings::values.pending_room_port = UISettings::values.port;
+    UISettings::values.pending_room_password = ui->password->text();
 
     // attempt to connect in a different thread
     QFuture<void> f = QtConcurrent::run([&] {

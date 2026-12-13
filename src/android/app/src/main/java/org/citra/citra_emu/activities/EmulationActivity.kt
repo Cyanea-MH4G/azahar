@@ -354,6 +354,8 @@ class EmulationActivity : AppCompatActivity() {
     fun onEmulationStarted() {
         emulationViewModel.setEmulationStarted(true)
         isEmulationReady = true
+        // Join the last room once if the user turned auto-connect on (no retry, no popups)
+        NetPlayManager.autoConnectLastRoom(applicationContext)
         if (isRotationBlocked) {
             isRotationBlocked = false
             applyOrientationSettings()

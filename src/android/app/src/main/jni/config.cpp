@@ -194,6 +194,10 @@ void Config::ReadValues() {
     ReadSetting("Core", Settings::values.use_cpu_jit);
     ReadSetting("Core", Settings::values.use_fastinterp);
     ReadSetting("Core", Settings::values.cpu_clock_percentage);
+    ReadSetting("Core", Settings::values.vblank_rate);
+    ReadSetting("Core", Settings::values.turbo_vblank_rate);
+    ReadSetting("Core", Settings::values.cpu_clock_rules_enabled);
+    ReadSetting("Core", Settings::values.cpu_clock_rules);
 
     // Renderer
     ReadSetting("Renderer", Settings::values.use_gles);
@@ -291,6 +295,7 @@ void Config::ReadValues() {
     ReadSetting("Audio", Settings::values.volume);
     ReadSetting("Audio", Settings::values.output_type);
     ReadSetting("Audio", Settings::values.output_device);
+    ReadSetting("Audio", Settings::values.audio_buffer_samples);
     ReadSetting("Audio", Settings::values.input_type);
     ReadSetting("Audio", Settings::values.input_device);
 

@@ -1691,6 +1691,9 @@ void GMainWindow::BootGame(const QString& filename) {
     emit EmulationStarting(emu_thread.get());
     emu_thread->start();
 
+    // Join the last room once if auto-connect is on (no popups, no retry)
+    multiplayer_state->AutoConnectLastRoom();
+
     connect(render_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
     connect(render_window, &GRenderWindow::MouseActivity, this, &GMainWindow::OnMouseActivity);
     connect(secondary_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
@@ -3009,6 +3012,8 @@ void GMainWindow::ReloadTurbo() {
     } else {
         Settings::is_temporary_frame_limit = false;
     }
+    // The VBlank rate follows Settings::GetActiveVBlankRate() (turbo_vblank_rate) from the next
+    // VBlank.
 
     UpdateStatusBar();
 }

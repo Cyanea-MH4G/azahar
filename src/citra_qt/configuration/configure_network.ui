@@ -53,6 +53,13 @@
       <item>
        <widget class="QLineEdit" name="token_lineedit"/>
       </item>
+      <item>
+       <widget class="QCheckBox" name="toggle_auto_connect_last_room">
+        <property name="text">
+         <string>Auto-connect to the last room when a game starts</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

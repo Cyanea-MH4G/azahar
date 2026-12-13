@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <QFuture>
 #include <QWidget>
 #include "network/announce_multiplayer_session.h"
 #include "network/network.h"
@@ -56,6 +57,12 @@ public:
      */
     void UpdateGameList(QStandardItemModel* game_list);
 
+    /**
+     * Joins the last joined room once if auto-connect is on. Called when a game starts.
+     * Nothing is shown on success or failure, and a failure is not retried.
+     */
+    void AutoConnectLastRoom();
+
 public slots:
     void OnNetworkStateChanged(const Network::RoomMember::State& state);
     void OnNetworkError(const Network::RoomMember::Error& error);
@@ -92,6 +99,10 @@ private:
     Network::RoomMember::CallbackHandle<Network::RoomMember::Error> error_callback_handle;
 
     bool show_notification = false;
+
+    // True while an automatic join is running: no room window and no error popup
+    bool silent_join = false;
+    QFuture<void> auto_connect_future;
 };
 
 Q_DECLARE_METATYPE(Common::WebResult);

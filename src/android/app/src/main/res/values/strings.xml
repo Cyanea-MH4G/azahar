@@ -379,6 +379,8 @@
     <string name="simulate_headphones_plugged">Simulate Headphones Plugged In</string>
     <string name="simulate_headphones_plugged_description">Simulates whether headphones are plugged in to the emulated 3DS system.</string>
     <string name="audio_input_type">Audio Input Device</string>
+    <string name="audio_buffer_samples">Audio Buffer Size</string>
+    <string name="audio_buffer_samples_description">The smallest amount of audio, in samples at the 3DS rate (32728 Hz), handed to the audio output at a time. 512 (about 16 ms) is the default. Smaller values lower the audio latency but may cause crackling. Takes effect from the next game start.</string>
     <string name="sound_output_mode">Sound Output Mode</string>
 
     <!-- Debug settings strings -->
@@ -389,6 +391,14 @@
     <string name="hw_shaders">Enable Hardware Shader</string>
     <string name="hw_shaders_description">Uses hardware to emulate 3DS shaders. When enabled, game performance will be significantly improved.</string>
     <string name="cpu_clock_speed">CPU Clock Speed</string>
+    <string name="vblank_rate">VBlank Rate</string>
+    <string name="vblank_rate_description">Screen refresh rate of the emulated 3DS. 60 Hz is the original. Raise it (e.g. 120) together with an fps cheat and a higher CPU clock to play some games at a higher frame rate.</string>
+    <string name="turbo_vblank_rate">Turbo VBlank Rate</string>
+    <string name="turbo_vblank_rate_description">VBlank rate used while turbo is on. A high value can keep turbo from going above 100%.</string>
+    <string name="cpu_clock_rules_enabled">CPU Clock Rules</string>
+    <string name="cpu_clock_rules_enabled_description">Lower the CPU clock while a condition in game memory holds (e.g. Monster Hunter 4G keyboard input and movies, which freeze or slow down at a high CPU clock).</string>
+    <string name="cpu_clock_rules">CPU Clock Rule List</string>
+    <string name="cpu_clock_rules_description" formatted="false">Rules separated by semicolons. Each rule: &lt;title ID&gt; &lt;expression&gt; &lt;== or !=&gt; &lt;value&gt; &lt;CPU clock %&gt;</string>
     <string name="vsync">Enable V-Sync</string>
     <string name="vsync_description">Synchronizes the game frame rate to the refresh rate of your device. Can cause additional input latency but may reduce tearing in some cases.</string>
     <string name="renderer_debug">Debug Renderer</string>
@@ -1108,6 +1118,11 @@
     <string name="multiplayer_chat">Chat</string>
     <string name="multiplayer_more_options">More Options</string>
     <string name="multiplayer_ip_copied">IP Address copied to clipboard</string>
+    <string name="multiplayer_auto_connect">Auto-connect to the last room when a game starts</string>
+    <string name="multiplayer_room_history">Recent rooms</string>
+    <string name="multiplayer_room_history_clear">Clear history</string>
+    <string name="multiplayer_room_history_cleared">Room history cleared</string>
+    <string name="multiplayer_room_history_unnamed">(no name)</string>
     <string name="multiplayer_server_address">Server Address</string>
     <string name="chat">Chat</string>
     <string name="type_message">Type message……</string>

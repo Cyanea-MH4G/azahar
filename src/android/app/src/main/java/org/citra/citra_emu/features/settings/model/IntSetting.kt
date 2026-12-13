@@ -73,7 +73,14 @@ enum class IntSetting(
         480
     ),
     AUDIO_INPUT_TYPE(SettingKeys.input_type(), CitraSettings.SECTION_AUDIO, 0),
+    AUDIO_BUFFER_SAMPLES(
+        SettingKeys.audio_buffer_samples(),
+        CitraSettings.SECTION_AUDIO,
+        512
+    ),
     CPU_CLOCK_SPEED(SettingKeys.cpu_clock_percentage(), CitraSettings.SECTION_CORE, 100),
+    VBLANK_RATE(SettingKeys.vblank_rate(), CitraSettings.SECTION_CORE, 60),
+    TURBO_VBLANK_RATE(SettingKeys.turbo_vblank_rate(), CitraSettings.SECTION_CORE, 60),
     TEXTURE_FILTER(SettingKeys.texture_filter(), CitraSettings.SECTION_RENDERER, 0),
     TEXTURE_SAMPLING(SettingKeys.texture_sampling(), CitraSettings.SECTION_RENDERER, 0),
     DELAY_RENDER_THREAD_US(

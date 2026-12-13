@@ -13,6 +13,10 @@ object SettingKeys {
     external fun use_cpu_jit(): String
     external fun use_fastinterp(): String
     external fun cpu_clock_percentage(): String
+    external fun vblank_rate(): String
+    external fun turbo_vblank_rate(): String
+    external fun cpu_clock_rules_enabled(): String
+    external fun cpu_clock_rules(): String
     external fun is_new_3ds(): String
     external fun lle_applets(): String
     external fun deterministic_async_operations(): String
@@ -104,6 +108,7 @@ object SettingKeys {
     external fun volume(): String
     external fun output_type(): String
     external fun output_device(): String
+    external fun audio_buffer_samples(): String
     external fun input_type(): String
     external fun input_device(): String
     external fun delay_start_for_lle_modules(): String

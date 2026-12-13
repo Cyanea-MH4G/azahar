@@ -1872,6 +1872,22 @@ class SettingsFragmentPresenter(
                     IntSetting.AUDIO_INPUT_TYPE.defaultValue
                 )
             )
+            if (!isPerApp) {
+                add(
+                    SliderSetting(
+                        editingSettings,
+                        IntSetting.AUDIO_BUFFER_SAMPLES,
+                        R.string.audio_buffer_samples,
+                        R.string.audio_buffer_samples_description,
+                        64,
+                        4096,
+                        " samples",
+                        IntSetting.AUDIO_BUFFER_SAMPLES.key,
+                        IntSetting.AUDIO_BUFFER_SAMPLES.defaultValue.toFloat(),
+                        decimals = 0
+                    )
+                )
+            }
             add(
                 SingleChoiceSetting(
                     editingSettings,
@@ -1902,6 +1918,53 @@ class SettingsFragmentPresenter(
                     "%",
                     IntSetting.CPU_CLOCK_SPEED.key,
                     IntSetting.CPU_CLOCK_SPEED.defaultValue.toFloat()
+                )
+            )
+            // High frame rate (e.g. MH4G 120fps). Default 60 Hz = unchanged behaviour
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.VBLANK_RATE,
+                    R.string.vblank_rate,
+                    R.string.vblank_rate_description,
+                    60,
+                    360,
+                    "Hz",
+                    IntSetting.VBLANK_RATE.key,
+                    IntSetting.VBLANK_RATE.defaultValue.toFloat()
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.TURBO_VBLANK_RATE,
+                    R.string.turbo_vblank_rate,
+                    R.string.turbo_vblank_rate_description,
+                    30,
+                    360,
+                    "Hz",
+                    IntSetting.TURBO_VBLANK_RATE.key,
+                    IntSetting.TURBO_VBLANK_RATE.defaultValue.toFloat()
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.CPU_CLOCK_RULES_ENABLED,
+                    R.string.cpu_clock_rules_enabled,
+                    R.string.cpu_clock_rules_enabled_description,
+                    BooleanSetting.CPU_CLOCK_RULES_ENABLED.key,
+                    BooleanSetting.CPU_CLOCK_RULES_ENABLED.defaultValue
+                )
+            )
+            add(
+                StringInputSetting(
+                    editingSettings,
+                    StringSetting.CPU_CLOCK_RULES,
+                    R.string.cpu_clock_rules,
+                    R.string.cpu_clock_rules_description,
+                    StringSetting.CPU_CLOCK_RULES.key,
+                    StringSetting.CPU_CLOCK_RULES.defaultValue
                 )
             )
             add(
