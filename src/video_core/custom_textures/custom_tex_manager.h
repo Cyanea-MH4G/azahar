@@ -44,6 +44,13 @@ public:
     /// Forgets every found and decoded texture, as if the manager was just created
     void Reset();
 
+    /// Until the next frame has been drawn, custom textures are read from disk on the spot
+    /// (emulation waits for them) instead of in the background. Used after a save state
+    /// save/load so the first frame already shows them.
+    void HoldUntilLoaded() noexcept {
+        hold_frames = 3;
+    }
+
     /// Title whose textures FindCustomTextures loaded (0 if none)
     u64 LoadedTitleId() const noexcept {
         return loaded_title_id;
@@ -102,6 +109,7 @@ private:
     std::unique_ptr<Common::ThreadWorker> workers;
     bool textures_loaded{false};
     u64 loaded_title_id{0};
+    u32 hold_frames{0};
     bool async_custom_loading{true};
     bool skip_mipmap{false};
     bool flip_png_files{true};

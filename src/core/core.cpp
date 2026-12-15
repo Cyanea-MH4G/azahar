@@ -1013,6 +1013,11 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
     } else {
         gpu->ClearAll(should_flush);
     }
+    if (keep_custom_textures && Archive::is_loading::value && custom_tex_manager) {
+        // The cache is empty after a load. Read the custom textures of the next frame on the
+        // spot (emulation waits) so the first frame does not show the original textures
+        custom_tex_manager->HoldUntilLoaded();
+    }
     ar&* timing.get();
     for (u32 i = 0; i < num_cores; i++) {
         ar&* cpu_cores[i].get();

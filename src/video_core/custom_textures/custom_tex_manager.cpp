@@ -2,6 +2,8 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <chrono>
+#include <thread>
 #include <json.hpp>
 #include "common/file_util.h"
 #include "common/literals.h"
@@ -62,6 +64,9 @@ CustomTexManager::~CustomTexManager() = default;
 
 void CustomTexManager::TickFrame() {
     MICROPROFILE_SCOPE(CustomTexManager_TickFrame);
+    if (hold_frames > 0) {
+        hold_frames--;
+    }
     if (!textures_loaded) {
         return;
     }
@@ -322,6 +327,17 @@ bool CustomTexManager::Decode(Material* material, std::function<bool()>&& upload
     // Already in memory (e.g. the surface was dropped by a save state): upload now instead of
     // showing the original texture until a later frame
     if (Settings::values.keep_custom_textures_on_savestate.GetValue()) {
+        if (hold_frames > 0) {
+            // Right after a save state: read it now so this frame does not show the original
+            if (material->IsPending()) {
+                // A background job is reading it, wait for that job instead of reading twice
+                while (material->IsPending()) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+            } else if (material->IsUnloaded()) {
+                material->LoadFromDisk(flip_png_files);
+            }
+        }
         if (material->IsDecoded()) {
             return upload();
         }
