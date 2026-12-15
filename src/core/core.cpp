@@ -1006,6 +1006,10 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
     // Flush on save, don't flush on load
     const bool should_flush = !Archive::is_loading::value;
     gpu->ClearAll(should_flush);
+    if (Settings::values.keep_custom_textures_on_savestate.GetValue() && custom_tex_manager) {
+        // ClearAll dropped every surface. Read the custom textures of the next frame on the spot
+        custom_tex_manager->HoldUntilLoaded();
+    }
     ar&* timing.get();
     for (u32 i = 0; i < num_cores; i++) {
         ar&* cpu_cores[i].get();
