@@ -321,7 +321,7 @@ Material* CustomTexManager::GetMaterial(u64 data_hash) {
 bool CustomTexManager::Decode(Material* material, std::function<bool()>&& upload) {
     // Already in memory (e.g. the surface was dropped by a save state): upload now instead of
     // showing the original texture until a later frame
-    if (material->IsDecoded()) {
+    if (Settings::values.keep_custom_textures_on_savestate.GetValue() && material->IsDecoded()) {
         return upload();
     }
     if (!async_custom_loading) {

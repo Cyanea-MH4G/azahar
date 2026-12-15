@@ -483,6 +483,9 @@ void QtConfig::ReadUtilityValues() {
     ReadGlobalSetting(Settings::values.custom_textures);
     ReadGlobalSetting(Settings::values.preload_textures);
     ReadGlobalSetting(Settings::values.async_custom_loading);
+    if (global) {
+        ReadBasicSetting(Settings::values.keep_custom_textures_on_savestate);
+    }
 
     qt_config->endGroup();
 }
@@ -1103,6 +1106,9 @@ void QtConfig::SaveUtilityValues() {
     WriteGlobalSetting(Settings::values.custom_textures);
     WriteGlobalSetting(Settings::values.preload_textures);
     WriteGlobalSetting(Settings::values.async_custom_loading);
+    if (global) {
+        WriteBasicSetting(Settings::values.keep_custom_textures_on_savestate);
+    }
 
     qt_config->endGroup();
 }

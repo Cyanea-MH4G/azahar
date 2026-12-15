@@ -113,6 +113,7 @@ foreach(KEY IN ITEMS
     "custom_textures"
     "preload_textures"
     "async_custom_loading"
+    "keep_custom_textures_on_savestate"
     "disable_right_eye_render"
     "audio_emulation"
     "enable_audio_stretching"

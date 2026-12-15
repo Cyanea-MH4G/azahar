@@ -818,7 +818,8 @@ void System::Shutdown(bool is_deserializing) {
         perf_stats.reset();
         app_loader.reset();
     }
-    if (is_deserializing && custom_tex_manager) {
+    if (is_deserializing && custom_tex_manager &&
+        Settings::values.keep_custom_textures_on_savestate.GetValue()) {
         // Keep the decoded custom textures across a save state load so they do not have to be
         // read from disk again (they would show the original textures until then). The queued
         // uploads belong to the rasterizer destroyed above.

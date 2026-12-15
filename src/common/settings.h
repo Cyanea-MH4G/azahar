@@ -691,6 +691,9 @@ struct Values {
     SwitchableSetting<bool> custom_textures{false, Keys::custom_textures};
     SwitchableSetting<bool> preload_textures{false, Keys::preload_textures};
     SwitchableSetting<bool> async_custom_loading{true, Keys::async_custom_loading};
+    // Hidden (config file only). Keeps the custom textures across save state save/load so the
+    // original textures are not shown until they are loaded again (for TAS work)
+    Setting<bool> keep_custom_textures_on_savestate{false, Keys::keep_custom_textures_on_savestate};
     SwitchableSetting<bool> disable_right_eye_render{false, Keys::disable_right_eye_render};
 
     // Audio
