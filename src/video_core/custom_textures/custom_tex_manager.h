@@ -48,7 +48,7 @@ public:
     /// (emulation waits for them) instead of in the background. Used after a save state
     /// save/load so the first frame already shows them.
     void HoldUntilLoaded() noexcept {
-        hold_frames = 2;
+        hold_frames = 3;
     }
 
     /// Title whose textures FindCustomTextures loaded (0 if none)

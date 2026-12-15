@@ -1005,9 +1005,17 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
 
     // Flush on save, don't flush on load
     const bool should_flush = !Archive::is_loading::value;
-    gpu->ClearAll(should_flush);
-    if (Settings::values.keep_custom_textures_on_savestate.GetValue() && custom_tex_manager) {
-        // ClearAll dropped every surface. Read the custom textures of the next frame on the spot
+    const bool keep_custom_textures = Settings::values.keep_custom_textures_on_savestate.GetValue();
+    if (keep_custom_textures && !Archive::is_loading::value) {
+        // Saving only needs emulated memory to be up to date. Keeping the cache keeps every
+        // custom texture on screen (ClearAll would drop and upload them all again)
+        gpu->FlushAll();
+    } else {
+        gpu->ClearAll(should_flush);
+    }
+    if (keep_custom_textures && Archive::is_loading::value && custom_tex_manager) {
+        // The cache is empty after a load. Read the custom textures of the next frame on the
+        // spot (emulation waits) so the first frame does not show the original textures
         custom_tex_manager->HoldUntilLoaded();
     }
     ar&* timing.get();
