@@ -37,6 +37,18 @@ public:
     /// Processes queued texture uploads
     void TickFrame();
 
+    /// Drops queued uploads without running them. Used when the rasterizer that queued them is
+    /// destroyed (save state load) while the decoded textures are kept.
+    void ClearPendingUploads();
+
+    /// Forgets every found and decoded texture, as if the manager was just created
+    void Reset();
+
+    /// Title whose textures FindCustomTextures loaded (0 if none)
+    u64 LoadedTitleId() const noexcept {
+        return loaded_title_id;
+    }
+
     /// Searches the load directory assigned to program_id for any custom textures and loads them
     void FindCustomTextures();
 
@@ -89,6 +101,7 @@ private:
     std::list<AsyncUpload> async_uploads;
     std::unique_ptr<Common::ThreadWorker> workers;
     bool textures_loaded{false};
+    u64 loaded_title_id{0};
     bool async_custom_loading{true};
     bool skip_mipmap{false};
     bool flip_png_files{true};

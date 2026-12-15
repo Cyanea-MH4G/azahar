@@ -85,6 +85,27 @@ void CustomTexManager::TickFrame() {
     }
 }
 
+void CustomTexManager::ClearPendingUploads() {
+    async_uploads.clear();
+}
+
+void CustomTexManager::Reset() {
+    async_uploads.clear();
+    if (workers) {
+        // Decode jobs still running write into the materials cleared below
+        workers->WaitForRequests();
+    }
+    material_map.clear();
+    path_to_hash_map.clear();
+    custom_textures.clear();
+    dumped_textures.clear();
+    textures_loaded = false;
+    loaded_title_id = 0;
+    async_custom_loading = Settings::values.async_custom_loading.GetValue();
+    skip_mipmap = false;
+    use_new_hash = true;
+}
+
 void CustomTexManager::FindCustomTextures() {
     if (textures_loaded) {
         return;
@@ -94,6 +115,7 @@ void CustomTexManager::FindCustomTextures() {
     }
 
     const u64 title_id = system.Kernel().GetCurrentProcess()->codeset->program_id;
+    loaded_title_id = title_id;
     const auto textures = GetTextures(title_id);
     if (!ReadConfig(title_id)) {
         use_new_hash = false;
@@ -297,6 +319,11 @@ Material* CustomTexManager::GetMaterial(u64 data_hash) {
 }
 
 bool CustomTexManager::Decode(Material* material, std::function<bool()>&& upload) {
+    // Already in memory (e.g. the surface was dropped by a save state): upload now instead of
+    // showing the original texture until a later frame
+    if (material->IsDecoded()) {
+        return upload();
+    }
     if (!async_custom_loading) {
         material->LoadFromDisk(flip_png_files);
         return upload();

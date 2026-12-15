@@ -679,7 +679,9 @@ System::ResultStatus System::Init(Frontend::EmuWindow& emu_window,
         registered_image_interface = std::make_shared<Frontend::ImageInterface>();
     }
 
-    custom_tex_manager = std::make_unique<VideoCore::CustomTexManager>(*this);
+    if (!custom_tex_manager) {
+        custom_tex_manager = std::make_unique<VideoCore::CustomTexManager>(*this);
+    }
 
     auto gsp = service_manager->GetService<Service::GSP::GSP_GPU>("gsp::Gpu");
     gpu = std::make_unique<VideoCore::GPU>(*this, emu_window, secondary_window);
@@ -816,7 +818,14 @@ void System::Shutdown(bool is_deserializing) {
         perf_stats.reset();
         app_loader.reset();
     }
-    custom_tex_manager.reset();
+    if (is_deserializing && custom_tex_manager) {
+        // Keep the decoded custom textures across a save state load so they do not have to be
+        // read from disk again (they would show the original textures until then). The queued
+        // uploads belong to the rasterizer destroyed above.
+        custom_tex_manager->ClearPendingUploads();
+    } else {
+        custom_tex_manager.reset();
+    }
     archive_manager.reset();
     service_manager.reset();
     dsp_core.reset();
@@ -1028,6 +1037,11 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
         cheat_engine.Connect(cheats_pid);
 
         if (Settings::values.custom_textures) {
+            // The kept textures are only valid for the same title
+            const u64 loaded_title = kernel->GetCurrentProcess()->codeset->program_id;
+            if (custom_tex_manager->LoadedTitleId() != loaded_title) {
+                custom_tex_manager->Reset();
+            }
             custom_tex_manager->FindCustomTextures();
         }
 
