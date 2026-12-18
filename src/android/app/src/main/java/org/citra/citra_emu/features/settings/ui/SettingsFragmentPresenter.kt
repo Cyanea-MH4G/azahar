@@ -1500,13 +1500,16 @@ class SettingsFragmentPresenter(
                 )
             )
             add(
-                SingleChoiceSetting(
+                SliderSetting(
                     editingSettings,
-                    IntSetting.MH4G_OVERLAY_TEXT_SIZE,
+                    IntSetting.MH4G_OVERLAY_FONT_SIZE,
                     R.string.mh4g_overlay_text_size,
                     0,
-                    R.array.mh4gOverlayTextSize,
-                    R.array.mh4gOverlayTextSizeValues
+                    6,
+                    24,
+                    "px",
+                    IntSetting.MH4G_OVERLAY_FONT_SIZE.key,
+                    IntSetting.MH4G_OVERLAY_FONT_SIZE.defaultValue.toFloat()
                 )
             )
             add(

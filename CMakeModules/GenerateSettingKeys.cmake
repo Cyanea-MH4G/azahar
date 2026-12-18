@@ -302,7 +302,7 @@ if (ANDROID)
         "mh4g_overlay_size"
         "mh4g_overlay_screen"
         "mh4g_overlay_position"
-        "mh4g_overlay_text_size"
+        "mh4g_overlay_font_size"
         "mh4g_overlay_background"
         "mh4g_overlay_max_rows"
         "mh4g_overlay_row_gap"

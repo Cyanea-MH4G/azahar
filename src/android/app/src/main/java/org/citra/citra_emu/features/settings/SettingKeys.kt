@@ -170,7 +170,7 @@ object SettingKeys {
     external fun mh4g_overlay_size(): String
     external fun mh4g_overlay_screen(): String
     external fun mh4g_overlay_position(): String
-    external fun mh4g_overlay_text_size(): String
+    external fun mh4g_overlay_font_size(): String
     external fun mh4g_overlay_background(): String
     external fun mh4g_overlay_max_rows(): String
     external fun mh4g_overlay_row_gap(): String

@@ -349,15 +349,15 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_enable) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Show Empty Items
-# 0 (default): Off, 1: On
+# 0: Off, 1 (default): On
 )") DECLARE_KEY(mh4g_overlay_show_zero) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: HP
 # 0: Off, 1 (default): On
 )") DECLARE_KEY(mh4g_overlay_hp) BOOST_HANA_STRING(R"(
 
-# MH4G monster overlay: Max HP (Denominator)
-# 0: Off, 1 (default): On
+# MH4G monster overlay: Max HP
+# 0 (default): Off, 1: On
 )") DECLARE_KEY(mh4g_overlay_hp_max) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: HP %
@@ -365,7 +365,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_hp_percent) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Poison
-# 0: Off, 1 (default): On
+# 0 (default): Off, 1: On
 )") DECLARE_KEY(mh4g_overlay_poison) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Sleep
@@ -381,7 +381,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_stun) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Exhaust
-# 0: Off, 1 (default): On
+# 0 (default): Off, 1: On
 )") DECLARE_KEY(mh4g_overlay_exhaust) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Mount
@@ -389,7 +389,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_mount) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Blast
-# 0: Off, 1 (default): On
+# 0 (default): Off, 1: On
 )") DECLARE_KEY(mh4g_overlay_blast) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Rage
@@ -409,7 +409,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_size) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Screen
-# 0: Top screen, 1 (default): Bottom screen
+# 0: Top Screen, 1 (default): Bottom Screen
 )") DECLARE_KEY(mh4g_overlay_screen) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Position
@@ -417,15 +417,15 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_position) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Text Size
-# 0 (default): Small, 1: Medium, 2: Large
-)") DECLARE_KEY(mh4g_overlay_text_size) BOOST_HANA_STRING(R"(
+# 6 - 24 (3DS pixels), default 12
+)") DECLARE_KEY(mh4g_overlay_font_size) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Background Opacity
-# 0 - 100 (%), default 60
+# 0 - 100 (%), default 80
 )") DECLARE_KEY(mh4g_overlay_background) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Max Status Rows
-# 1 - 12, default 4
+# 1 - 12, default 2
 )") DECLARE_KEY(mh4g_overlay_max_rows) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Row Gap
@@ -433,7 +433,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_row_gap) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Column Gap
-# 0 - 20 (3DS pixels), default 6
+# 0 - 20 (3DS pixels), default 12
 )") DECLARE_KEY(mh4g_overlay_column_gap) BOOST_HANA_STRING(R"(
 
 [Storage]

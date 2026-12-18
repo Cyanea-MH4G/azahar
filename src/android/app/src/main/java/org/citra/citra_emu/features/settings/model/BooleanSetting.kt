@@ -78,7 +78,7 @@ enum class BooleanSetting(
     MH4G_OVERLAY_SHOW_ZERO(
         SettingKeys.mh4g_overlay_show_zero(),
         CitraSettings.SECTION_LAYOUT,
-        false
+        true
     ),
     MH4G_OVERLAY_HP(
         SettingKeys.mh4g_overlay_hp(),
@@ -88,7 +88,7 @@ enum class BooleanSetting(
     MH4G_OVERLAY_HP_MAX(
         SettingKeys.mh4g_overlay_hp_max(),
         CitraSettings.SECTION_LAYOUT,
-        true
+        false
     ),
     MH4G_OVERLAY_HP_PERCENT(
         SettingKeys.mh4g_overlay_hp_percent(),
@@ -98,7 +98,7 @@ enum class BooleanSetting(
     MH4G_OVERLAY_POISON(
         SettingKeys.mh4g_overlay_poison(),
         CitraSettings.SECTION_LAYOUT,
-        true
+        false
     ),
     MH4G_OVERLAY_SLEEP(
         SettingKeys.mh4g_overlay_sleep(),
@@ -118,7 +118,7 @@ enum class BooleanSetting(
     MH4G_OVERLAY_EXHAUST(
         SettingKeys.mh4g_overlay_exhaust(),
         CitraSettings.SECTION_LAYOUT,
-        true
+        false
     ),
     MH4G_OVERLAY_MOUNT(
         SettingKeys.mh4g_overlay_mount(),
@@ -128,7 +128,7 @@ enum class BooleanSetting(
     MH4G_OVERLAY_BLAST(
         SettingKeys.mh4g_overlay_blast(),
         CitraSettings.SECTION_LAYOUT,
-        true
+        false
     ),
     MH4G_OVERLAY_RAGE(
         SettingKeys.mh4g_overlay_rage(),

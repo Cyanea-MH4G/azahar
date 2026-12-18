@@ -1581,19 +1581,32 @@ class EmulationFragment :
     }
 
     // MH4G only: HP and status of the monster the target camera is locked on (Mh4gOverlayView draws
-    // the numbers of NativeLibrary.getMh4gOverlayData). Called at the start and when the settings
-    // may have changed.
+    // the numbers of NativeLibrary.getMh4gOverlayData). The settings are read again on every
+    // update: the settings screen stores them when it stops, which is after this fragment resumed.
     fun updateShowMh4gOverlay() {
         mh4gOverlayUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
-        mh4gOverlayUpdater = null
-        if (!activeSettings.get(BooleanSetting.MH4G_OVERLAY_ENABLE)) {
-            binding.mh4gOverlayView.visibility = View.GONE
-            return
+        mh4gOverlayUpdater = Runnable {
+            var delay = 1000L
+            if (activeSettings.get(BooleanSetting.MH4G_OVERLAY_ENABLE)) {
+                delay = 250L
+                binding.mh4gOverlayView.config = readMh4gOverlayConfig()
+                binding.mh4gOverlayView.visibility = View.VISIBLE
+                if (NativeLibrary.isRunning()) {
+                    binding.mh4gOverlayView.setData(NativeLibrary.getMh4gOverlayData())
+                }
+            } else {
+                binding.mh4gOverlayView.visibility = View.GONE
+            }
+            mh4gOverlayUpdater?.let { perfStatsUpdateHandler.postDelayed(it, delay) }
         }
+        perfStatsUpdateHandler.post(mh4gOverlayUpdater!!)
+    }
+
+    private fun readMh4gOverlayConfig(): Mh4gOverlayView.Config {
         val config = Mh4gOverlayView.Config()
         config.screen = activeSettings.get(IntSetting.MH4G_OVERLAY_SCREEN)
         config.position = activeSettings.get(IntSetting.MH4G_OVERLAY_POSITION)
-        config.textSize = activeSettings.get(IntSetting.MH4G_OVERLAY_TEXT_SIZE)
+        config.textSize = activeSettings.get(IntSetting.MH4G_OVERLAY_FONT_SIZE)
         config.background = activeSettings.get(IntSetting.MH4G_OVERLAY_BACKGROUND)
         config.maxRows = activeSettings.get(IntSetting.MH4G_OVERLAY_MAX_ROWS)
         config.rowGap = activeSettings.get(IntSetting.MH4G_OVERLAY_ROW_GAP)
@@ -1613,15 +1626,7 @@ class EmulationFragment :
         config.status[5] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_MOUNT)
         config.status[6] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_BLAST)
         config.status[7] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_WYSTONE)
-        binding.mh4gOverlayView.config = config
-        binding.mh4gOverlayView.visibility = View.VISIBLE
-        mh4gOverlayUpdater = Runnable {
-            if (NativeLibrary.isRunning()) {
-                binding.mh4gOverlayView.setData(NativeLibrary.getMh4gOverlayData())
-            }
-            mh4gOverlayUpdater?.let { perfStatsUpdateHandler.postDelayed(it, 250) }
-        }
-        perfStatsUpdateHandler.post(mh4gOverlayUpdater!!)
+        return config
     }
 
     private fun updateStatsPosition(position: Int) {

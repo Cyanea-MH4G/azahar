@@ -174,16 +174,6 @@
         <item>2</item>
         <item>3</item>
     </integer-array>
-    <string-array name="mh4gOverlayTextSize">
-        <item>@string/mh4g_overlay_text_small</item>
-        <item>@string/mh4g_overlay_text_medium</item>
-        <item>@string/mh4g_overlay_text_large</item>
-    </string-array>
-    <integer-array name="mh4gOverlayTextSizeValues">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-    </integer-array>
 
     <string-array name="statsPosition">
         <item>@string/performance_overlay_position_top_left</item>
