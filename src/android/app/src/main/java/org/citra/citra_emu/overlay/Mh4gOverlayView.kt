@@ -83,30 +83,31 @@ class Mh4gOverlayView @JvmOverloads constructor(
     }
 
     // A piece of the top row. A timer in seconds and the HP % have their number in [num]: it is
-    // drawn right-aligned in the width of three digits, so the unit after it does not move with
+    // drawn right-aligned in the width of [digits] digits, so the unit after it does not move with
     // the number of digits.
     private class Segment(
         val text: String,
         val color: Int,
         val num: String = "",
-        val tail: String = ""
+        val tail: String = "",
+        val digits: Int = 3
     ) {
         val isEmpty get() = text.isEmpty() && num.isEmpty()
     }
 
-    private fun timer(label: String, seconds: Int): Segment {
+    private fun timer(label: String, seconds: Int, digits: Int): Segment {
         val s = seconds.coerceAtLeast(0)
         return if (config.timeMss) {
             Segment(label + " " + s / 60 + ":" + (s % 60).toString().padStart(2, '0'), COLOR_STATUS)
         } else {
-            Segment("$label ", COLOR_STATUS, s.toString(), "s")
+            Segment("$label ", COLOR_STATUS, s.toString(), "s", digits)
         }
     }
 
     private fun widthOf(s: Segment): Float {
         if (s.isEmpty) return 0f
         if (s.num.isEmpty()) return paint.measureText(s.text)
-        val box = maxOf(paint.measureText("000"), paint.measureText(s.num))
+        val box = maxOf(paint.measureText("0".repeat(s.digits)), paint.measureText(s.num))
         return paint.measureText(s.text) + box + paint.measureText(s.tail)
     }
 
@@ -150,7 +151,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
         if (c.rage) {
             if (d[3] > 0 || c.showZero) {
-                topRow.add(timer(label(R.string.mh4g_overlay_label_rage), d[3]))
+                topRow.add(timer(label(R.string.mh4g_overlay_label_rage), d[3], 2))
             } else {
                 topRow.add(Segment("", COLOR_STATUS))
             }
@@ -162,7 +163,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
                 R.string.mh4g_overlay_label_relapse
             }
             if (d[4] != 0 && (d[5] > 0 || c.showZero)) {
-                topRow.add(timer(label(id), d[5]))
+                topRow.add(timer(label(id), d[5], 3))
             } else {
                 topRow.add(Segment("", COLOR_STATUS))
             }
