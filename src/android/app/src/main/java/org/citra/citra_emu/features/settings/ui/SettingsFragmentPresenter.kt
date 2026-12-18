@@ -1557,7 +1557,7 @@ class SettingsFragmentPresenter(
                     IntSetting.MH4G_OVERLAY_COLUMN_GAP,
                     R.string.mh4g_overlay_column_gap,
                     0,
-                    0,
+                    4,
                     20,
                     "px",
                     IntSetting.MH4G_OVERLAY_COLUMN_GAP.key,

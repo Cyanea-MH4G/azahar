@@ -433,7 +433,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_row_gap) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Column Gap
-# 0 - 20 (3DS pixels), default 12
+# 4 - 20 (3DS pixels), default 12
 )") DECLARE_KEY(mh4g_overlay_column_gap) BOOST_HANA_STRING(R"(
 
 [Storage]

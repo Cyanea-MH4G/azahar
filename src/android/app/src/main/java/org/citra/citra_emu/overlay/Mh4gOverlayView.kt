@@ -80,7 +80,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
     }
 
-    private class Segment(val text: String, val color: Int, val alignEnd: Boolean)
+    private class Segment(val text: String, val color: Int)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -103,7 +103,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         val scale = (bottom - top) / 240f
 
         // The row of HP and timers. It is laid out on the columns of the statuses: HP in the
-        // first, rage at the end of the second, relapse / no cure at the start of the third.
+        // first, rage in the second, relapse / no cure in the third.
         val topRow = ArrayList<Segment>()
         val hp = d[1]
         val maxHp = d[2]
@@ -118,14 +118,14 @@ class Mh4gOverlayView @JvmOverloads constructor(
             c.hpPercent -> "$percent%"
             else -> ""
         }
-        if (hpText.isNotEmpty()) topRow.add(Segment(hpText, COLOR_HP, false))
+        if (hpText.isNotEmpty()) topRow.add(Segment(hpText, COLOR_HP))
         if (c.rage) {
             val rage = if (d[3] > 0 || c.showZero) {
                 label(R.string.mh4g_overlay_label_rage) + " " + d[3] + "s"
             } else {
                 ""
             }
-            topRow.add(Segment(rage, COLOR_STATUS, true))
+            topRow.add(Segment(rage, COLOR_STATUS))
         }
         if (c.frenzy) {
             val id = if (d[4] == 2) {
@@ -138,7 +138,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
             } else {
                 ""
             }
-            topRow.add(Segment(frenzy, COLOR_STATUS, false))
+            topRow.add(Segment(frenzy, COLOR_STATUS))
         }
         val hasTopRow = topRow.any { it.text.isNotEmpty() }
 
@@ -158,7 +158,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         val metrics = paint.fontMetrics
         val textHeight = metrics.descent - metrics.ascent
         val lineHeight = textHeight + c.rowGap * scale
-        val columnGap = c.columnGap * scale
+        val columnGap = c.columnGap.coerceAtLeast(4) * scale
         val pad = 2f * scale
 
         val rows = c.maxRows.coerceAtLeast(1)
@@ -198,10 +198,8 @@ class Mh4gOverlayView @JvmOverloads constructor(
         if (hasTopRow) {
             for ((i, s) in topRow.withIndex()) {
                 if (s.text.isEmpty()) continue
-                var x = x0 + pad + columnLeft[i]
-                if (s.alignEnd) x += columnWidths[i] - paint.measureText(s.text)
                 paint.color = s.color
-                canvas.drawText(s.text, x, y, paint)
+                canvas.drawText(s.text, x0 + pad + columnLeft[i], y, paint)
             }
             y += lineHeight
         }
