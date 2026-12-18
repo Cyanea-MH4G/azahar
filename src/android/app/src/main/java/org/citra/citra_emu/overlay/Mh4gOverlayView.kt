@@ -82,9 +82,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
     }
 
-    // A piece of the top row. A timer in seconds and the HP % have their number in [num]: it is
-    // drawn right-aligned in the width of three digits, so the unit after it does not move with
-    // the number of digits.
+    // A piece of the top row: [text], then the number [num] and what follows it [tail].
     private class Segment(
         val text: String,
         val color: Int,
@@ -106,8 +104,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
     private fun widthOf(s: Segment): Float {
         if (s.isEmpty) return 0f
         if (s.num.isEmpty()) return paint.measureText(s.text)
-        val box = maxOf(paint.measureText("000"), paint.measureText(s.num))
-        return paint.measureText(s.text) + box + paint.measureText(s.tail)
+        return paint.measureText(s.text + s.num + s.tail)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -226,13 +223,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
             for ((i, s) in topRow.withIndex()) {
                 if (s.isEmpty) continue
                 paint.color = s.color
-                var x = x0 + pad + columnLeft[i]
-                canvas.drawText(s.text, x, y, paint)
-                if (s.num.isNotEmpty()) {
-                    x += widthOf(s) - paint.measureText(s.tail)
-                    canvas.drawText(s.num, x - paint.measureText(s.num), y, paint)
-                    canvas.drawText(s.tail, x, y, paint)
-                }
+                canvas.drawText(s.text + s.num + s.tail, x0 + pad + columnLeft[i], y, paint)
             }
             y += lineHeight
         }
