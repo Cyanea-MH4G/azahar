@@ -353,7 +353,7 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 )") DECLARE_KEY(mh4g_overlay_show_zero) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: Timers as m:ss instead of seconds
-# 0 (default): Off, 1: On
+# 0: Off, 1 (default): On
 )") DECLARE_KEY(mh4g_overlay_time_mss) BOOST_HANA_STRING(R"(
 
 # MH4G monster overlay: HP

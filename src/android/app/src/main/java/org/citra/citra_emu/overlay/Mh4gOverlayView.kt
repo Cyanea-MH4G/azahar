@@ -40,7 +40,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         var rowGap = 0 // 3DS pixels
         var columnGap = 12 // 3DS pixels
         var showZero = true
-        var timeMss = false // timers as m:ss instead of seconds
+        var timeMss = true // timers as m:ss instead of seconds
         var hp = true
         var hpMax = false
         var hpPercent = true
