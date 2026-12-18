@@ -82,14 +82,17 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
     }
 
-    // A piece of the top row. A timer in seconds has its number in [num]: it is drawn right-aligned
-    // in the width of three digits, so the unit after it does not move with the number of digits.
+    // A piece of the top row. A timer in seconds and the HP % have their number in [num]: it is
+    // drawn right-aligned in the width of three digits, so the unit after it does not move with
+    // the number of digits.
     private class Segment(
         val text: String,
         val color: Int,
         val num: String = "",
         val tail: String = ""
-    )
+    ) {
+        val isEmpty get() = text.isEmpty() && num.isEmpty()
+    }
 
     private fun timer(label: String, seconds: Int): Segment {
         val s = seconds.coerceAtLeast(0)
@@ -101,7 +104,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
     }
 
     private fun widthOf(s: Segment): Float {
-        if (s.text.isEmpty()) return 0f
+        if (s.isEmpty) return 0f
         if (s.num.isEmpty()) return paint.measureText(s.text)
         val box = maxOf(paint.measureText("000"), paint.measureText(s.num))
         return paint.measureText(s.text) + box + paint.measureText(s.tail)
@@ -134,16 +137,17 @@ class Mh4gOverlayView @JvmOverloads constructor(
         val maxHp = d[2]
         val percent = if (maxHp > 0) (hp.toLong() * 100 / maxHp).toInt() else 0
         val hpText = when {
-            c.hp && c.hpMax && c.hpPercent -> "$percent% | $hp/$maxHp"
             c.hp && c.hpMax -> "$hp/$maxHp"
-            c.hp && c.hpPercent -> "$percent% | $hp"
             c.hp -> "$hp"
-            c.hpMax && c.hpPercent -> "$percent% | /$maxHp"
             c.hpMax -> "/$maxHp"
-            c.hpPercent -> "$percent%"
             else -> ""
         }
-        if (hpText.isNotEmpty()) topRow.add(Segment(hpText, COLOR_HP))
+        if (c.hpPercent) {
+            val tail = if (hpText.isEmpty()) "%" else "% | $hpText"
+            topRow.add(Segment("", COLOR_HP, percent.toString(), tail))
+        } else if (hpText.isNotEmpty()) {
+            topRow.add(Segment(hpText, COLOR_HP))
+        }
         if (c.rage) {
             if (d[3] > 0 || c.showZero) {
                 topRow.add(timer(label(R.string.mh4g_overlay_label_rage), d[3]))
@@ -163,7 +167,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
                 topRow.add(Segment("", COLOR_STATUS))
             }
         }
-        val hasTopRow = topRow.any { it.text.isNotEmpty() }
+        val hasTopRow = topRow.any { !it.isEmpty }
 
         // The statuses, in columns
         val statuses = ArrayList<String>()
@@ -220,7 +224,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         var y = y0 + pad - metrics.ascent
         if (hasTopRow) {
             for ((i, s) in topRow.withIndex()) {
-                if (s.text.isEmpty()) continue
+                if (s.isEmpty) continue
                 paint.color = s.color
                 var x = x0 + pad + columnLeft[i]
                 canvas.drawText(s.text, x, y, paint)
