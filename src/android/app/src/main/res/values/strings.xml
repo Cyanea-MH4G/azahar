@@ -745,6 +745,8 @@
     <string name="performance_overlay_position_center_bottom">Center Bottom</string>
     <string name="performance_overlay_background">Overlay Background</string>
     <string name="performance_overlay_background_description">Adds a background behind the overlay for easier reading.</string>
+    <string name="mh4g_overlay_enable">Overlay for MH4G</string>
+    <string name="mh4g_overlay_enable_description">Monster Hunter 4G only: shows the HP and status of the monster the target camera is locked on.</string>
 
     <!-- Cheats -->
     <string name="cheats">Cheats</string>

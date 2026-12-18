@@ -70,6 +70,11 @@ enum class BooleanSetting(
         CitraSettings.SECTION_LAYOUT,
         false
     ),
+    MH4G_OVERLAY_ENABLE(
+        SettingKeys.mh4g_overlay_enable(),
+        CitraSettings.SECTION_LAYOUT,
+        false
+    ),
     DELAY_START_LLE_MODULES(
         SettingKeys.delay_start_for_lle_modules(),
         CitraSettings.SECTION_DEBUG,

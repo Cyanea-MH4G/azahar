@@ -20,7 +20,10 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.text.Editable
+import android.text.Spannable
+import android.text.SpannableString
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -91,6 +94,7 @@ class EmulationFragment :
 
     private lateinit var emulationState: EmulationState
     private var perfStatsUpdater: Runnable? = null
+    private var mh4gOverlayUpdater: Runnable? = null
 
     private val emulationActivity: EmulationActivity
         get() = (requireActivity() as EmulationActivity)
@@ -206,6 +210,7 @@ class EmulationFragment :
 
         // Show/hide the "Stats" overlay
         updateShowPerformanceOverlay()
+        updateShowMh4gOverlay()
 
         val position = activeSettings.get(IntSetting.PERFORMANCE_OVERLAY_POSITION)
         updateStatsPosition(position)
@@ -555,6 +560,8 @@ class EmulationFragment :
     override fun onDestroyView() {
         perfStatsUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
         perfStatsUpdater = null
+        mh4gOverlayUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
+        mh4gOverlayUpdater = null
         super.onDestroyView()
     }
 
@@ -1572,6 +1579,43 @@ class EmulationFragment :
         } else {
             binding.performanceOverlayShowText.visibility = View.GONE
         }
+    }
+
+    // MH4G only: HP and status of the monster the target camera is locked on (the text comes from NativeLibrary.getMh4gOverlay)
+    fun updateShowMh4gOverlay() {
+        mh4gOverlayUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
+        mh4gOverlayUpdater = null
+        if (!activeSettings.get(BooleanSetting.MH4G_OVERLAY_ENABLE)) {
+            binding.mh4gOverlayText.visibility = View.GONE
+            return
+        }
+        var lastText = ""
+        mh4gOverlayUpdater = Runnable {
+            val text = if (NativeLibrary.isRunning()) NativeLibrary.getMh4gOverlay() else ""
+            if (text != lastText) {
+                lastText = text
+                if (text.isEmpty()) {
+                    binding.mh4gOverlayText.visibility = View.GONE
+                } else {
+                    val split = text.indexOf('\u0001')
+                    val shown = text.replace("\u0001", "")
+                    val span = SpannableString(shown)
+                    if (split > 0) {
+                        // the HP part in aquamarine, the rest in the view's own colour (gold)
+                        span.setSpan(
+                            ForegroundColorSpan(0xFF7FFFD4.toInt()),
+                            0,
+                            split,
+                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                    }
+                    binding.mh4gOverlayText.text = span
+                    binding.mh4gOverlayText.visibility = View.VISIBLE
+                }
+            }
+            mh4gOverlayUpdater?.let { perfStatsUpdateHandler.postDelayed(it, 250) }
+        }
+        perfStatsUpdateHandler.post(mh4gOverlayUpdater!!)
     }
 
     private fun updateStatsPosition(position: Int) {

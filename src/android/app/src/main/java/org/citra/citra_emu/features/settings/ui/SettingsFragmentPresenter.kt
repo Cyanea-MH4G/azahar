@@ -1483,6 +1483,17 @@ class SettingsFragmentPresenter(
             )
 
             add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_ENABLE,
+                    R.string.mh4g_overlay_enable,
+                    R.string.mh4g_overlay_enable_description,
+                    BooleanSetting.MH4G_OVERLAY_ENABLE.key,
+                    BooleanSetting.MH4G_OVERLAY_ENABLE.defaultValue
+                )
+            )
+
+            add(
                 SingleChoiceSetting(
                     editingSettings,
                     IntSetting.PERFORMANCE_OVERLAY_POSITION,

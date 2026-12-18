@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstring>
 #include <codecvt>
 #include <thread>
 #include <dlfcn.h>
@@ -38,6 +40,9 @@
 #include "common/string_util.h"
 #include "common/thread.h"
 #include "core/core.h"
+#include "core/hle/kernel/kernel.h"
+#include "core/hle/kernel/process.h"
+#include "core/memory.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/frontend/camera/factory.h"
 #include "core/hle/service/am/am.h"
@@ -1047,6 +1052,98 @@ jdoubleArray Java_org_citra_citra_1emu_NativeLibrary_getPerfStats(JNIEnv* env,
     }
 
     return j_stats;
+}
+
+// MH4G (JPN, 000400000011D700) only: the text of the monster overlay. Same reads as the 3gx overlay (mh4g-debug tools/overlay) and the
+// PC "MH-HP-Overlay-For-3DS-Emulator": the monster the target camera is locked on ([0106313E] = 1 / 2 -> registration number
+// [0106314A] / [0106314C] == [AI+0x1C4], AI = [[0831A858 + 4i] + 0xE28]). Returns "" when there is nothing to show.
+// Line 1 = "pct% | hp/max" + '\x01' + timers (rage, re-infection / cannot-cure); the next lines are the status build-ups, three a line.
+jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gOverlay(JNIEnv* env,
+                                                               [[maybe_unused]] jobject obj) {
+    auto& system = Core::System::GetInstance();
+    std::string out;
+    const auto process = system.IsPoweredOn() ? system.Kernel().GetCurrentProcess() : nullptr;
+    if (process && process->codeset && process->codeset->program_id == 0x000400000011D700ULL) {
+        auto& mem = system.Memory();
+        const auto ok = [&](u32 a, u32 size) {
+            return mem.IsValidVirtualAddress(*process, a) && mem.IsValidVirtualAddress(*process, a + size - 1);
+        };
+        const auto r8 = [&](u32 a) -> u32 { return ok(a, 1) ? mem.Read8(*process, a) : 0; };
+        const auto r16 = [&](u32 a) -> u32 { return ok(a, 2) ? mem.Read16(*process, a) : 0; };
+        const auto r32 = [&](u32 a) -> u32 { return ok(a, 4) ? mem.Read32(*process, a) : 0; };
+        const auto rf = [&](u32 a) {
+            const u32 v = r32(a);
+            float f;
+            std::memcpy(&f, &v, sizeof(f));
+            return f;
+        };
+        const auto secs = [](float frames) { return frames > 0.0f ? static_cast<int>(std::ceil(frames / 60.0f)) : 0; };
+        const auto heap = [](u32 p) { return p >= 0x08000000u && p < 0x10000000u; };
+        const u32 sel = r8(0x0106313E);
+        if (r16(0x0832C182) == 2 && (sel == 1 || sel == 2)) {
+            const u32 reg = r16(0x0106314A + 2 * (sel - 1));
+            u32 ai = 0;
+            for (u32 i = 0; i < 10 && ai == 0 && reg != 0xFFFF; i++) {
+                const u32 mon = r32(0x0831A858 + 4 * i);
+                const u32 a = heap(mon) ? r32(mon + 0xE28) : 0;
+                if (!heap(a) || (r8(a + 0x1CA) == 0x0C && r8(a + 0x1CB) == 0xFF && r8(a + 0x1CC) == 0x0B)) {
+                    continue;
+                }
+                if (r16(a + 0x1C4) == reg) {
+                    ai = a;
+                }
+            }
+            if (ai != 0) {
+                const s32 hp = std::max<s32>(0, static_cast<s32>(r32(ai + 0x3E8)));
+                const s32 max_hp = static_cast<s32>(r32(ai + 0x3EC));
+                out = fmt::format("{}% | {}/{}", max_hp > 0 ? static_cast<s64>(hp) * 100 / max_hp : 0, hp, max_hp);
+                out += '\x01';
+                const auto timer = [&](int s, const char* label) {
+                    if (s > 0) {
+                        out += fmt::format("  {} {}s", label, s);
+                    }
+                };
+                timer(secs(rf(ai + 0x52C)), "怒り");
+                const u32 type = r8(ai + 0x1C0);
+                const bool apex_kind = (type >= 112 && type <= 115) || (type >= 119 && type <= 122);
+                if (apex_kind) {
+                    if (r8(ai + 0x7E80) != 0) {
+                        timer(secs(rf(ai + 0x540)), "解除不可");
+                    } else {
+                        timer(secs(rf(ai + 0x7AE0)), "再発症");
+                    }
+                } else if (r8(ai + 0x53A) != 0) {
+                    timer(secs(rf(ai + 0x540)), "解除不可");
+                } else {
+                    timer(secs(rf(ai + 0x53C) + rf(ai + 0x548)), "再発症");
+                }
+                int n = 0;
+                const auto status = [&](const char* label, u32 cur, u32 thr) {
+                    const u32 c = r16(ai + cur);
+                    const u32 t = r16(ai + thr);
+                    if (t == 0xFFFF || c == 0) {
+                        return;
+                    }
+                    out += (n % 3 == 0) ? "\n" : "  ";
+                    out += fmt::format("{} {}/{}", label, c, t);
+                    n++;
+                };
+                status("毒", 0x795C, 0x7968);
+                status("睡眠", 0x7960, 0x795E);
+                status("麻痺", 0x7976, 0x7974);
+                status("気絶", 0x7A7E, 0x7A80);
+                status("減気", 0x7A8A, 0x7A8C);
+                status("乗り", 0x7AA2, 0x7AA4);
+                status("爆破", 0x7AB2, 0x7AB0);
+                if (apex_kind) {
+                    status("抗竜石", 0x7AEA, 0x7AE8);
+                } else {
+                    status("抗竜石", 0x7AF6, 0x7AF4);
+                }
+            }
+        }
+    }
+    return ToJString(env, out);
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_run__Ljava_lang_String_2(JNIEnv* env,

@@ -315,4 +315,6 @@
     <string name="cpu_clock_rules_enabled_description">ゲームのメモリが条件に合う間だけ CPU クロックを下げます(例: MH4G のキーボード入力中やムービー再生中。CPU クロックが高いと固まったり遅くなったりします)。</string>
     <string name="cpu_clock_rules">CPU クロックのルール一覧</string>
     <string name="cpu_clock_rules_description" formatted="false">セミコロン(;)区切りで指定します。1件の書式: &lt;タイトルID&gt; &lt;式&gt; &lt;== か !=&gt; &lt;値&gt; &lt;CPUクロック%&gt;</string>
+    <string name="mh4g_overlay_enable">Overlay for MH4G</string>
+    <string name="mh4g_overlay_enable_description">モンスターハンター4G 専用: ターゲットカメラでロックオンしているモンスターの体力と状態を表示します。</string>
 </resources>

@@ -344,6 +344,10 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # Whether or not the performance overlay should have a transparent background to aid visibility
 )") DECLARE_KEY(performance_overlay_background) BOOST_HANA_STRING(R"(
 
+# Whether or not the MH4G monster overlay (HP and status of the monster the target camera is locked on) should be displayed
+# 0 (default): Off, 1: On
+)") DECLARE_KEY(mh4g_overlay_enable) BOOST_HANA_STRING(R"(
+
 [Storage]
 # Whether to compress the installed CIA contents
 # 0 (default): Do not compress, 1: Compress
