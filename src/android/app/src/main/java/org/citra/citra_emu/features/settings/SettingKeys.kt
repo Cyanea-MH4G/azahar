@@ -153,6 +153,28 @@ object SettingKeys {
     external fun performance_overlay_show_battery_temp(): String
     external fun performance_overlay_background(): String
     external fun mh4g_overlay_enable(): String
+    external fun mh4g_overlay_show_zero(): String
+    external fun mh4g_overlay_hp(): String
+    external fun mh4g_overlay_hp_max(): String
+    external fun mh4g_overlay_hp_percent(): String
+    external fun mh4g_overlay_poison(): String
+    external fun mh4g_overlay_sleep(): String
+    external fun mh4g_overlay_paralysis(): String
+    external fun mh4g_overlay_stun(): String
+    external fun mh4g_overlay_exhaust(): String
+    external fun mh4g_overlay_mount(): String
+    external fun mh4g_overlay_blast(): String
+    external fun mh4g_overlay_rage(): String
+    external fun mh4g_overlay_frenzy(): String
+    external fun mh4g_overlay_wystone(): String
+    external fun mh4g_overlay_size(): String
+    external fun mh4g_overlay_screen(): String
+    external fun mh4g_overlay_position(): String
+    external fun mh4g_overlay_text_size(): String
+    external fun mh4g_overlay_background(): String
+    external fun mh4g_overlay_max_rows(): String
+    external fun mh4g_overlay_row_gap(): String
+    external fun mh4g_overlay_column_gap(): String
     external fun use_frame_limit(): String
     external fun android_hide_images(): String
     external fun screen_orientation(): String

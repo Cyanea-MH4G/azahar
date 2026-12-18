@@ -129,6 +129,8 @@ class SettingsFragmentPresenter(
 
             CitraSettings.SECTION_PERFORMANCE_OVERLAY -> addPerformanceOverlaySettings(sl)
 
+            CitraSettings.SECTION_MH4G_OVERLAY -> addMh4gOverlaySettings(sl)
+
             else -> {
                 fragmentView.showToastMessage("Unimplemented menu", false)
                 return
@@ -1438,6 +1440,14 @@ class SettingsFragmentPresenter(
             )
             add(
                 SubmenuSetting(
+                    R.string.mh4g_overlay_enable,
+                    R.string.mh4g_overlay_enable_description,
+                    R.drawable.ic_stats,
+                    CitraSettings.SECTION_MH4G_OVERLAY
+                )
+            )
+            add(
+                SubmenuSetting(
                     R.string.emulation_landscape_custom_layout,
                     0,
                     R.drawable.ic_fit_screen,
@@ -1450,6 +1460,256 @@ class SettingsFragmentPresenter(
                     0,
                     R.drawable.ic_portrait_fit_screen,
                     CitraSettings.SECTION_CUSTOM_PORTRAIT
+                )
+            )
+        }
+    }
+
+    private fun addMh4gOverlaySettings(sl: ArrayList<SettingsItem>) {
+        setSectionTitle(R.string.mh4g_overlay_enable)
+        sl.apply {
+            add(HeaderSetting(R.string.visibility))
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_ENABLE,
+                    R.string.mh4g_overlay_show,
+                    R.string.mh4g_overlay_enable_description,
+                    BooleanSetting.MH4G_OVERLAY_ENABLE.key,
+                    BooleanSetting.MH4G_OVERLAY_ENABLE.defaultValue
+                )
+            )
+            add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_SCREEN,
+                    R.string.mh4g_overlay_screen,
+                    0,
+                    R.array.mh4gOverlayScreen,
+                    R.array.mh4gOverlayScreenValues
+                )
+            )
+            add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_POSITION,
+                    R.string.mh4g_overlay_position,
+                    0,
+                    R.array.mh4gOverlayPosition,
+                    R.array.mh4gOverlayPositionValues
+                )
+            )
+            add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_TEXT_SIZE,
+                    R.string.mh4g_overlay_text_size,
+                    0,
+                    R.array.mh4gOverlayTextSize,
+                    R.array.mh4gOverlayTextSizeValues
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_BACKGROUND,
+                    R.string.mh4g_overlay_background,
+                    0,
+                    0,
+                    100,
+                    "%",
+                    IntSetting.MH4G_OVERLAY_BACKGROUND.key,
+                    IntSetting.MH4G_OVERLAY_BACKGROUND.defaultValue.toFloat()
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_MAX_ROWS,
+                    R.string.mh4g_overlay_max_rows,
+                    0,
+                    1,
+                    12,
+                    "",
+                    IntSetting.MH4G_OVERLAY_MAX_ROWS.key,
+                    IntSetting.MH4G_OVERLAY_MAX_ROWS.defaultValue.toFloat()
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_ROW_GAP,
+                    R.string.mh4g_overlay_row_gap,
+                    0,
+                    0,
+                    6,
+                    "px",
+                    IntSetting.MH4G_OVERLAY_ROW_GAP.key,
+                    IntSetting.MH4G_OVERLAY_ROW_GAP.defaultValue.toFloat()
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.MH4G_OVERLAY_COLUMN_GAP,
+                    R.string.mh4g_overlay_column_gap,
+                    0,
+                    0,
+                    20,
+                    "px",
+                    IntSetting.MH4G_OVERLAY_COLUMN_GAP.key,
+                    IntSetting.MH4G_OVERLAY_COLUMN_GAP.defaultValue.toFloat()
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_SHOW_ZERO,
+                    R.string.mh4g_overlay_show_zero,
+                    R.string.mh4g_overlay_show_zero_description,
+                    BooleanSetting.MH4G_OVERLAY_SHOW_ZERO.key,
+                    BooleanSetting.MH4G_OVERLAY_SHOW_ZERO.defaultValue
+                )
+            )
+            add(HeaderSetting(R.string.information))
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_HP,
+                    R.string.mh4g_overlay_hp,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_HP.key,
+                    BooleanSetting.MH4G_OVERLAY_HP.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_HP_MAX,
+                    R.string.mh4g_overlay_hp_max,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_HP_MAX.key,
+                    BooleanSetting.MH4G_OVERLAY_HP_MAX.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_HP_PERCENT,
+                    R.string.mh4g_overlay_hp_percent,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_HP_PERCENT.key,
+                    BooleanSetting.MH4G_OVERLAY_HP_PERCENT.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_POISON,
+                    R.string.mh4g_overlay_poison,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_POISON.key,
+                    BooleanSetting.MH4G_OVERLAY_POISON.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_SLEEP,
+                    R.string.mh4g_overlay_sleep,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_SLEEP.key,
+                    BooleanSetting.MH4G_OVERLAY_SLEEP.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_PARALYSIS,
+                    R.string.mh4g_overlay_paralysis,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_PARALYSIS.key,
+                    BooleanSetting.MH4G_OVERLAY_PARALYSIS.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_STUN,
+                    R.string.mh4g_overlay_stun,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_STUN.key,
+                    BooleanSetting.MH4G_OVERLAY_STUN.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_EXHAUST,
+                    R.string.mh4g_overlay_exhaust,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_EXHAUST.key,
+                    BooleanSetting.MH4G_OVERLAY_EXHAUST.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_MOUNT,
+                    R.string.mh4g_overlay_mount,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_MOUNT.key,
+                    BooleanSetting.MH4G_OVERLAY_MOUNT.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_BLAST,
+                    R.string.mh4g_overlay_blast,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_BLAST.key,
+                    BooleanSetting.MH4G_OVERLAY_BLAST.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_RAGE,
+                    R.string.mh4g_overlay_rage,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_RAGE.key,
+                    BooleanSetting.MH4G_OVERLAY_RAGE.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_FRENZY,
+                    R.string.mh4g_overlay_frenzy,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_FRENZY.key,
+                    BooleanSetting.MH4G_OVERLAY_FRENZY.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_WYSTONE,
+                    R.string.mh4g_overlay_wystone,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_WYSTONE.key,
+                    BooleanSetting.MH4G_OVERLAY_WYSTONE.defaultValue
+                )
+            )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_SIZE,
+                    R.string.mh4g_overlay_size,
+                    0,
+                    BooleanSetting.MH4G_OVERLAY_SIZE.key,
+                    BooleanSetting.MH4G_OVERLAY_SIZE.defaultValue
                 )
             )
         }
@@ -1479,17 +1739,6 @@ class SettingsFragmentPresenter(
                     R.string.performance_overlay_background_description,
                     BooleanSetting.PERF_OVERLAY_BACKGROUND.key,
                     BooleanSetting.PERF_OVERLAY_BACKGROUND.defaultValue
-                )
-            )
-
-            add(
-                SwitchSetting(
-                    editingSettings,
-                    BooleanSetting.MH4G_OVERLAY_ENABLE,
-                    R.string.mh4g_overlay_enable,
-                    R.string.mh4g_overlay_enable_description,
-                    BooleanSetting.MH4G_OVERLAY_ENABLE.key,
-                    BooleanSetting.MH4G_OVERLAY_ENABLE.defaultValue
                 )
             )
 

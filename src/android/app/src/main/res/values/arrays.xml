@@ -154,6 +154,37 @@
         <item>11</item>
     </integer-array>
 
+    <string-array name="mh4gOverlayScreen">
+        <item>@string/mh4g_overlay_screen_top</item>
+        <item>@string/mh4g_overlay_screen_bottom</item>
+    </string-array>
+    <integer-array name="mh4gOverlayScreenValues">
+        <item>0</item>
+        <item>1</item>
+    </integer-array>
+    <string-array name="mh4gOverlayPosition">
+        <item>@string/mh4g_overlay_position_top_left</item>
+        <item>@string/mh4g_overlay_position_top_right</item>
+        <item>@string/mh4g_overlay_position_bottom_left</item>
+        <item>@string/mh4g_overlay_position_bottom_right</item>
+    </string-array>
+    <integer-array name="mh4gOverlayPositionValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </integer-array>
+    <string-array name="mh4gOverlayTextSize">
+        <item>@string/mh4g_overlay_text_small</item>
+        <item>@string/mh4g_overlay_text_medium</item>
+        <item>@string/mh4g_overlay_text_large</item>
+    </string-array>
+    <integer-array name="mh4gOverlayTextSizeValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
     <string-array name="statsPosition">
         <item>@string/performance_overlay_position_top_left</item>
         <item>@string/performance_overlay_position_center_top</item>

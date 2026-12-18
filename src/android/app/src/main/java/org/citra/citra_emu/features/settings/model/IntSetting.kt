@@ -95,6 +95,41 @@ enum class IntSetting(
         CitraSettings.SECTION_LAYOUT,
         0
     ),
+    MH4G_OVERLAY_SCREEN(
+        SettingKeys.mh4g_overlay_screen(),
+        CitraSettings.SECTION_LAYOUT,
+        1
+    ),
+    MH4G_OVERLAY_POSITION(
+        SettingKeys.mh4g_overlay_position(),
+        CitraSettings.SECTION_LAYOUT,
+        0
+    ),
+    MH4G_OVERLAY_TEXT_SIZE(
+        SettingKeys.mh4g_overlay_text_size(),
+        CitraSettings.SECTION_LAYOUT,
+        0
+    ),
+    MH4G_OVERLAY_BACKGROUND(
+        SettingKeys.mh4g_overlay_background(),
+        CitraSettings.SECTION_LAYOUT,
+        60
+    ),
+    MH4G_OVERLAY_MAX_ROWS(
+        SettingKeys.mh4g_overlay_max_rows(),
+        CitraSettings.SECTION_LAYOUT,
+        4
+    ),
+    MH4G_OVERLAY_ROW_GAP(
+        SettingKeys.mh4g_overlay_row_gap(),
+        CitraSettings.SECTION_LAYOUT,
+        0
+    ),
+    MH4G_OVERLAY_COLUMN_GAP(
+        SettingKeys.mh4g_overlay_column_gap(),
+        CitraSettings.SECTION_LAYOUT,
+        6
+    ),
     RENDER_3D_WHICH_DISPLAY(
         SettingKeys.render_3d_which_display(),
         CitraSettings.SECTION_RENDERER,

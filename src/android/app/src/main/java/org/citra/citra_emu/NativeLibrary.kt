@@ -214,11 +214,11 @@ object NativeLibrary {
     external fun getPerfStats(): DoubleArray
 
     /**
-     * MH4G only: the text of the monster overlay (HP and status of the monster the target camera is locked on).
-     * Empty when the game is not MH4G, not in a quest, or the target camera is off. Line 1 is "HP part\u0001timers",
-     * the following lines are the status build-ups.
+     * MH4G only: the numbers of the monster overlay (HP and status of the monster the target
+     * camera is locked on) and where the two screens are on the surface. See Mh4gOverlayView for
+     * the layout of the array.
      */
-    external fun getMh4gOverlay(): String
+    external fun getMh4gOverlayData(): IntArray
 
     /**
      * Notifies the core emulation that the layout should be updated

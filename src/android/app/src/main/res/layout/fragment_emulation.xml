@@ -130,21 +130,13 @@
             android:textSize="12sp"
             tools:ignore="RtlHardcoded" />
 
-        <TextView
-            android:id="@+id/mh4g_overlay_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|right"
-            android:background="#99000000"
+        <org.citra.citra_emu.overlay.Mh4gOverlayView
+            android:id="@+id/mh4g_overlay_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:clickable="false"
             android:focusable="false"
-            android:paddingLeft="4dp"
-            android:paddingRight="4dp"
-            android:textColor="#FFD700"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            tools:ignore="RtlHardcoded" />
+            android:visibility="gone" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

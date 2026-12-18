@@ -20,10 +20,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.text.Editable
-import android.text.Spannable
-import android.text.SpannableString
 import android.text.TextWatcher
-import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -75,6 +72,7 @@ import org.citra.citra_emu.features.settings.model.IntSetting
 import org.citra.citra_emu.features.settings.ui.SettingsActivity
 import org.citra.citra_emu.features.settings.utils.SettingsFile
 import org.citra.citra_emu.model.Game
+import org.citra.citra_emu.overlay.Mh4gOverlayView
 import org.citra.citra_emu.utils.DirectoryInitialization
 import org.citra.citra_emu.utils.DirectoryInitialization.DirectoryInitializationState
 import org.citra.citra_emu.utils.EmulationLifecycleUtil
@@ -531,6 +529,7 @@ class EmulationFragment :
             // If the overlay is enabled, we need to update the position if changed
             val position = activeSettings.get(IntSetting.PERFORMANCE_OVERLAY_POSITION)
             updateStatsPosition(position)
+            updateShowMh4gOverlay()
 
             binding.inGameMenu.menu.findItem(R.id.menu_emulation_pause)?.let { menuItem ->
                 menuItem.title = resources.getString(R.string.pause_emulation)
@@ -1581,37 +1580,44 @@ class EmulationFragment :
         }
     }
 
-    // MH4G only: HP and status of the monster the target camera is locked on (the text comes from NativeLibrary.getMh4gOverlay)
+    // MH4G only: HP and status of the monster the target camera is locked on (Mh4gOverlayView draws
+    // the numbers of NativeLibrary.getMh4gOverlayData). Called at the start and when the settings
+    // may have changed.
     fun updateShowMh4gOverlay() {
         mh4gOverlayUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
         mh4gOverlayUpdater = null
         if (!activeSettings.get(BooleanSetting.MH4G_OVERLAY_ENABLE)) {
-            binding.mh4gOverlayText.visibility = View.GONE
+            binding.mh4gOverlayView.visibility = View.GONE
             return
         }
-        var lastText = ""
+        val config = Mh4gOverlayView.Config()
+        config.screen = activeSettings.get(IntSetting.MH4G_OVERLAY_SCREEN)
+        config.position = activeSettings.get(IntSetting.MH4G_OVERLAY_POSITION)
+        config.textSize = activeSettings.get(IntSetting.MH4G_OVERLAY_TEXT_SIZE)
+        config.background = activeSettings.get(IntSetting.MH4G_OVERLAY_BACKGROUND)
+        config.maxRows = activeSettings.get(IntSetting.MH4G_OVERLAY_MAX_ROWS)
+        config.rowGap = activeSettings.get(IntSetting.MH4G_OVERLAY_ROW_GAP)
+        config.columnGap = activeSettings.get(IntSetting.MH4G_OVERLAY_COLUMN_GAP)
+        config.showZero = activeSettings.get(BooleanSetting.MH4G_OVERLAY_SHOW_ZERO)
+        config.hp = activeSettings.get(BooleanSetting.MH4G_OVERLAY_HP)
+        config.hpMax = activeSettings.get(BooleanSetting.MH4G_OVERLAY_HP_MAX)
+        config.hpPercent = activeSettings.get(BooleanSetting.MH4G_OVERLAY_HP_PERCENT)
+        config.rage = activeSettings.get(BooleanSetting.MH4G_OVERLAY_RAGE)
+        config.frenzy = activeSettings.get(BooleanSetting.MH4G_OVERLAY_FRENZY)
+        config.size = activeSettings.get(BooleanSetting.MH4G_OVERLAY_SIZE)
+        config.status[0] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_POISON)
+        config.status[1] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_SLEEP)
+        config.status[2] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_PARALYSIS)
+        config.status[3] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_STUN)
+        config.status[4] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_EXHAUST)
+        config.status[5] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_MOUNT)
+        config.status[6] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_BLAST)
+        config.status[7] = activeSettings.get(BooleanSetting.MH4G_OVERLAY_WYSTONE)
+        binding.mh4gOverlayView.config = config
+        binding.mh4gOverlayView.visibility = View.VISIBLE
         mh4gOverlayUpdater = Runnable {
-            val text = if (NativeLibrary.isRunning()) NativeLibrary.getMh4gOverlay() else ""
-            if (text != lastText) {
-                lastText = text
-                if (text.isEmpty()) {
-                    binding.mh4gOverlayText.visibility = View.GONE
-                } else {
-                    val split = text.indexOf('\u0001')
-                    val shown = text.replace("\u0001", "")
-                    val span = SpannableString(shown)
-                    if (split > 0) {
-                        // the HP part in aquamarine, the rest in the view's own colour (gold)
-                        span.setSpan(
-                            ForegroundColorSpan(0xFF7FFFD4.toInt()),
-                            0,
-                            split,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                        )
-                    }
-                    binding.mh4gOverlayText.text = span
-                    binding.mh4gOverlayText.visibility = View.VISIBLE
-                }
+            if (NativeLibrary.isRunning()) {
+                binding.mh4gOverlayView.setData(NativeLibrary.getMh4gOverlayData())
             }
             mh4gOverlayUpdater?.let { perfStatsUpdateHandler.postDelayed(it, 250) }
         }

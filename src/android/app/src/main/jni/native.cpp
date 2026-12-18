@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstring>
 #include <codecvt>
+#include <cstring>
 #include <thread>
 #include <dlfcn.h>
 
@@ -40,16 +40,16 @@
 #include "common/string_util.h"
 #include "common/thread.h"
 #include "core/core.h"
-#include "core/hle/kernel/kernel.h"
-#include "core/hle/kernel/process.h"
-#include "core/memory.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/frontend/camera/factory.h"
+#include "core/hle/kernel/kernel.h"
+#include "core/hle/kernel/process.h"
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/fs/archive.h"
 #include "core/hle/service/nfc/nfc.h"
 #include "core/hw/unique_data.h"
 #include "core/loader/loader.h"
+#include "core/memory.h"
 #include "core/savestate.h"
 #include "core/system_titles.h"
 #include "jni/android_common/android_common.h"
@@ -1054,19 +1054,39 @@ jdoubleArray Java_org_citra_citra_1emu_NativeLibrary_getPerfStats(JNIEnv* env,
     return j_stats;
 }
 
-// MH4G (JPN, 000400000011D700) only: the text of the monster overlay. Same reads as the 3gx overlay (mh4g-debug tools/overlay) and the
-// PC "MH-HP-Overlay-For-3DS-Emulator": the monster the target camera is locked on ([0106313E] = 1 / 2 -> registration number
-// [0106314A] / [0106314C] == [AI+0x1C4], AI = [[0831A858 + 4i] + 0xE28]). Returns "" when there is nothing to show.
-// Line 1 = "pct% | hp/max" + '\x01' + timers (rage, re-infection / cannot-cure); the next lines are the status build-ups, three a line.
-jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gOverlay(JNIEnv* env,
-                                                               [[maybe_unused]] jobject obj) {
+// MH4G (JPN, 000400000011D700) only: the numbers of the monster overlay. Same reads as the 3gx
+// overlay (mh4g-debug tools/overlay) and the PC "MH-HP-Overlay-For-3DS-Emulator": the monster the
+// target camera is locked on
+// ([0106313E] = 1 / 2 -> registration number [0106314A] / [0106314C] == [AI+0x1C4], AI = [[0831A858
+// + 4i] + 0xE28]). [0] 1 = there is a monster to show, [1] HP, [2] max HP, [3] rage (s), [4] 1 =
+// relapse (time until frenzy / apex) / 2 = cannot be cured (frenzied / apex), [5] its seconds, [6]
+// size (%), [7..22] eight statuses as build-up and threshold (0xFFFF = none): poison, sleep,
+// paralysis, stun, exhaust, mount, blast, wystone, [23..30] the top and the bottom screen on the
+// surface (left, top, right, bottom). The text is made by Mh4gOverlayView.
+jintArray Java_org_citra_citra_1emu_NativeLibrary_getMh4gOverlayData(JNIEnv* env,
+                                                                     [[maybe_unused]] jobject obj) {
+    constexpr int kCount = 31;
+    jint out[kCount] = {};
+    for (int i = 0; i < 8; i++) {
+        out[8 + 2 * i] = 0xFFFF;
+    }
     auto& system = Core::System::GetInstance();
-    std::string out;
+    if (window) {
+        const auto& layout = window->GetFramebufferLayout();
+        const Common::Rectangle<u32> rects[2] = {layout.top_screen, layout.bottom_screen};
+        for (int i = 0; i < 2; i++) {
+            out[23 + 4 * i] = static_cast<jint>(rects[i].left);
+            out[24 + 4 * i] = static_cast<jint>(rects[i].top);
+            out[25 + 4 * i] = static_cast<jint>(rects[i].right);
+            out[26 + 4 * i] = static_cast<jint>(rects[i].bottom);
+        }
+    }
     const auto process = system.IsPoweredOn() ? system.Kernel().GetCurrentProcess() : nullptr;
     if (process && process->codeset && process->codeset->program_id == 0x000400000011D700ULL) {
         auto& mem = system.Memory();
         const auto ok = [&](u32 a, u32 size) {
-            return mem.IsValidVirtualAddress(*process, a) && mem.IsValidVirtualAddress(*process, a + size - 1);
+            return mem.IsValidVirtualAddress(*process, a) &&
+                   mem.IsValidVirtualAddress(*process, a + size - 1);
         };
         const auto r8 = [&](u32 a) -> u32 { return ok(a, 1) ? mem.Read8(*process, a) : 0; };
         const auto r16 = [&](u32 a) -> u32 { return ok(a, 2) ? mem.Read16(*process, a) : 0; };
@@ -1077,7 +1097,9 @@ jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gOverlay(JNIEnv* env,
             std::memcpy(&f, &v, sizeof(f));
             return f;
         };
-        const auto secs = [](float frames) { return frames > 0.0f ? static_cast<int>(std::ceil(frames / 60.0f)) : 0; };
+        const auto secs = [](float frames) {
+            return frames > 0.0f ? static_cast<int>(std::ceil(frames / 60.0f)) : 0;
+        };
         const auto heap = [](u32 p) { return p >= 0x08000000u && p < 0x10000000u; };
         const u32 sel = r8(0x0106313E);
         if (r16(0x0832C182) == 2 && (sel == 1 || sel == 2)) {
@@ -1086,7 +1108,8 @@ jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gOverlay(JNIEnv* env,
             for (u32 i = 0; i < 10 && ai == 0 && reg != 0xFFFF; i++) {
                 const u32 mon = r32(0x0831A858 + 4 * i);
                 const u32 a = heap(mon) ? r32(mon + 0xE28) : 0;
-                if (!heap(a) || (r8(a + 0x1CA) == 0x0C && r8(a + 0x1CB) == 0xFF && r8(a + 0x1CC) == 0x0B)) {
+                if (!heap(a) ||
+                    (r8(a + 0x1CA) == 0x0C && r8(a + 0x1CB) == 0xFF && r8(a + 0x1CC) == 0x0B)) {
                     continue;
                 }
                 if (r16(a + 0x1C4) == reg) {
@@ -1094,56 +1117,43 @@ jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gOverlay(JNIEnv* env,
                 }
             }
             if (ai != 0) {
-                const s32 hp = std::max<s32>(0, static_cast<s32>(r32(ai + 0x3E8)));
-                const s32 max_hp = static_cast<s32>(r32(ai + 0x3EC));
-                out = fmt::format("{}% | {}/{}", max_hp > 0 ? static_cast<s64>(hp) * 100 / max_hp : 0, hp, max_hp);
-                out += '\x01';
-                const auto timer = [&](int s, const char* label) {
-                    if (s > 0) {
-                        out += fmt::format("  {} {}s", label, s);
-                    }
-                };
-                timer(secs(rf(ai + 0x52C)), "怒り");
+                out[0] = 1;
+                out[1] = std::max<s32>(0, static_cast<s32>(r32(ai + 0x3E8)));
+                out[2] = static_cast<s32>(r32(ai + 0x3EC));
+                out[3] = secs(rf(ai + 0x52C));
                 const u32 type = r8(ai + 0x1C0);
                 const bool apex_kind = (type >= 112 && type <= 115) || (type >= 119 && type <= 122);
                 if (apex_kind) {
-                    if (r8(ai + 0x7E80) != 0) {
-                        timer(secs(rf(ai + 0x540)), "解除不可");
-                    } else {
-                        timer(secs(rf(ai + 0x7AE0)), "再発症");
-                    }
-                } else if (r8(ai + 0x53A) != 0) {
-                    timer(secs(rf(ai + 0x540)), "解除不可");
+                    const bool apex = r8(ai + 0x7E80) != 0;
+                    out[4] = apex ? 2 : 1;
+                    out[5] = apex ? secs(rf(ai + 0x540)) : secs(rf(ai + 0x7AE0));
                 } else {
-                    timer(secs(rf(ai + 0x53C) + rf(ai + 0x548)), "再発症");
+                    const bool frenzy = r8(ai + 0x53A) != 0;
+                    out[4] = frenzy ? 2 : 1;
+                    out[5] = frenzy ? secs(rf(ai + 0x540)) : secs(rf(ai + 0x53C) + rf(ai + 0x548));
                 }
-                int n = 0;
-                const auto status = [&](const char* label, u32 cur, u32 thr) {
-                    const u32 c = r16(ai + cur);
-                    const u32 t = r16(ai + thr);
-                    if (t == 0xFFFF || c == 0) {
-                        return;
-                    }
-                    out += (n % 3 == 0) ? "\n" : "  ";
-                    out += fmt::format("{} {}/{}", label, c, t);
-                    n++;
+                out[6] = static_cast<jint>(rf(ai + 0x1BC) * 100.0f + 0.5f);
+                // (build-up, threshold) of each status
+                const u32 status[8][2] = {
+                    {0x795C, 0x7968},
+                    {0x7960, 0x795E},
+                    {0x7976, 0x7974},
+                    {0x7A7E, 0x7A80},
+                    {0x7A8A, 0x7A8C},
+                    {0x7AA2, 0x7AA4},
+                    {0x7AB2, 0x7AB0},
+                    {apex_kind ? 0x7AEAu : 0x7AF6u, apex_kind ? 0x7AE8u : 0x7AF4u},
                 };
-                status("毒", 0x795C, 0x7968);
-                status("睡眠", 0x7960, 0x795E);
-                status("麻痺", 0x7976, 0x7974);
-                status("気絶", 0x7A7E, 0x7A80);
-                status("減気", 0x7A8A, 0x7A8C);
-                status("乗り", 0x7AA2, 0x7AA4);
-                status("爆破", 0x7AB2, 0x7AB0);
-                if (apex_kind) {
-                    status("抗竜石", 0x7AEA, 0x7AE8);
-                } else {
-                    status("抗竜石", 0x7AF6, 0x7AF4);
+                for (int i = 0; i < 8; i++) {
+                    out[7 + 2 * i] = static_cast<jint>(r16(ai + status[i][0]));
+                    out[8 + 2 * i] = static_cast<jint>(r16(ai + status[i][1]));
                 }
             }
         }
     }
-    return ToJString(env, out);
+    jintArray j_out = env->NewIntArray(kCount);
+    env->SetIntArrayRegion(j_out, 0, kCount, out);
+    return j_out;
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_run__Ljava_lang_String_2(JNIEnv* env,
