@@ -1574,6 +1574,16 @@ class SettingsFragmentPresenter(
                     BooleanSetting.MH4G_OVERLAY_SHOW_ZERO.defaultValue
                 )
             )
+            add(
+                SwitchSetting(
+                    editingSettings,
+                    BooleanSetting.MH4G_OVERLAY_TIME_MSS,
+                    R.string.mh4g_overlay_time_mss,
+                    R.string.mh4g_overlay_time_mss_description,
+                    BooleanSetting.MH4G_OVERLAY_TIME_MSS.key,
+                    BooleanSetting.MH4G_OVERLAY_TIME_MSS.defaultValue
+                )
+            )
             add(HeaderSetting(R.string.information))
             add(
                 SwitchSetting(

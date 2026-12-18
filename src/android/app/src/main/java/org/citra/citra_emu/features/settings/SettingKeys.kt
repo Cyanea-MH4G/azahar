@@ -154,6 +154,7 @@ object SettingKeys {
     external fun performance_overlay_background(): String
     external fun mh4g_overlay_enable(): String
     external fun mh4g_overlay_show_zero(): String
+    external fun mh4g_overlay_time_mss(): String
     external fun mh4g_overlay_hp(): String
     external fun mh4g_overlay_hp_max(): String
     external fun mh4g_overlay_hp_percent(): String

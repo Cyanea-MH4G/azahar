@@ -750,6 +750,8 @@
     <string name="mh4g_overlay_show">Show Overlay</string>
     <string name="mh4g_overlay_show_zero_description">Also shows statuses at 0 and timers at 0 seconds.</string>
     <string name="mh4g_overlay_show_zero">Show Empty Items</string>
+    <string name="mh4g_overlay_time_mss">Timers as m:ss</string>
+    <string name="mh4g_overlay_time_mss_description">Shows the timers as minutes:seconds (2:03) instead of seconds (123s).</string>
     <string name="mh4g_overlay_hp">HP</string>
     <string name="mh4g_overlay_hp_max">Max HP (Denominator)</string>
     <string name="mh4g_overlay_hp_percent" formatted="false">HP %</string>

@@ -1612,6 +1612,7 @@ class EmulationFragment :
         config.rowGap = activeSettings.get(IntSetting.MH4G_OVERLAY_ROW_GAP)
         config.columnGap = activeSettings.get(IntSetting.MH4G_OVERLAY_COLUMN_GAP)
         config.showZero = activeSettings.get(BooleanSetting.MH4G_OVERLAY_SHOW_ZERO)
+        config.timeMss = activeSettings.get(BooleanSetting.MH4G_OVERLAY_TIME_MSS)
         config.hp = activeSettings.get(BooleanSetting.MH4G_OVERLAY_HP)
         config.hpMax = activeSettings.get(BooleanSetting.MH4G_OVERLAY_HP_MAX)
         config.hpPercent = activeSettings.get(BooleanSetting.MH4G_OVERLAY_HP_PERCENT)

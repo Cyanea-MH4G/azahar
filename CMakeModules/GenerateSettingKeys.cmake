@@ -286,6 +286,7 @@ if (ANDROID)
         "performance_overlay_background"
         "mh4g_overlay_enable"
         "mh4g_overlay_show_zero"
+        "mh4g_overlay_time_mss"
         "mh4g_overlay_hp"
         "mh4g_overlay_hp_max"
         "mh4g_overlay_hp_percent"

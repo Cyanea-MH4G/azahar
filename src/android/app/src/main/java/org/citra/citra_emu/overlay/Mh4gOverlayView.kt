@@ -40,6 +40,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         var rowGap = 0 // 3DS pixels
         var columnGap = 12 // 3DS pixels
         var showZero = true
+        var timeMss = false // timers as m:ss instead of seconds
         var hp = true
         var hpMax = false
         var hpPercent = true
@@ -60,6 +61,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
     private var data: IntArray? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.DEFAULT_BOLD
+        fontFeatureSettings = "tnum"
     }
     private val backPaint = Paint()
     private val statusLabels = intArrayOf(
@@ -80,7 +82,30 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
     }
 
-    private class Segment(val text: String, val color: Int)
+    // A piece of the top row. A timer in seconds has its number in [num]: it is drawn right-aligned
+    // in the width of three digits, so the unit after it does not move with the number of digits.
+    private class Segment(
+        val text: String,
+        val color: Int,
+        val num: String = "",
+        val tail: String = ""
+    )
+
+    private fun timer(label: String, seconds: Int): Segment {
+        val s = seconds.coerceAtLeast(0)
+        return if (config.timeMss) {
+            Segment(label + " " + s / 60 + ":" + (s % 60).toString().padStart(2, '0'), COLOR_STATUS)
+        } else {
+            Segment("$label ", COLOR_STATUS, s.toString(), "s")
+        }
+    }
+
+    private fun widthOf(s: Segment): Float {
+        if (s.text.isEmpty()) return 0f
+        if (s.num.isEmpty()) return paint.measureText(s.text)
+        val box = maxOf(paint.measureText("000"), paint.measureText(s.num))
+        return paint.measureText(s.text) + box + paint.measureText(s.tail)
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -120,12 +145,11 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
         if (hpText.isNotEmpty()) topRow.add(Segment(hpText, COLOR_HP))
         if (c.rage) {
-            val rage = if (d[3] > 0 || c.showZero) {
-                label(R.string.mh4g_overlay_label_rage) + " " + d[3] + "s"
+            if (d[3] > 0 || c.showZero) {
+                topRow.add(timer(label(R.string.mh4g_overlay_label_rage), d[3]))
             } else {
-                ""
+                topRow.add(Segment("", COLOR_STATUS))
             }
-            topRow.add(Segment(rage, COLOR_STATUS))
         }
         if (c.frenzy) {
             val id = if (d[4] == 2) {
@@ -133,12 +157,11 @@ class Mh4gOverlayView @JvmOverloads constructor(
             } else {
                 R.string.mh4g_overlay_label_relapse
             }
-            val frenzy = if (d[4] != 0 && (d[5] > 0 || c.showZero)) {
-                label(id) + " " + d[5] + "s"
+            if (d[4] != 0 && (d[5] > 0 || c.showZero)) {
+                topRow.add(timer(label(id), d[5]))
             } else {
-                ""
+                topRow.add(Segment("", COLOR_STATUS))
             }
-            topRow.add(Segment(frenzy, COLOR_STATUS))
         }
         val hasTopRow = topRow.any { it.text.isNotEmpty() }
 
@@ -170,7 +193,7 @@ class Mh4gOverlayView @JvmOverloads constructor(
         }
         if (hasTopRow) {
             for ((i, s) in topRow.withIndex()) {
-                columnWidths[i] = maxOf(columnWidths[i], paint.measureText(s.text))
+                columnWidths[i] = maxOf(columnWidths[i], widthOf(s))
             }
         }
         val columnLeft = FloatArray(columns)
@@ -199,7 +222,13 @@ class Mh4gOverlayView @JvmOverloads constructor(
             for ((i, s) in topRow.withIndex()) {
                 if (s.text.isEmpty()) continue
                 paint.color = s.color
-                canvas.drawText(s.text, x0 + pad + columnLeft[i], y, paint)
+                var x = x0 + pad + columnLeft[i]
+                canvas.drawText(s.text, x, y, paint)
+                if (s.num.isNotEmpty()) {
+                    x += widthOf(s) - paint.measureText(s.tail)
+                    canvas.drawText(s.num, x - paint.measureText(s.num), y, paint)
+                    canvas.drawText(s.tail, x, y, paint)
+                }
             }
             y += lineHeight
         }

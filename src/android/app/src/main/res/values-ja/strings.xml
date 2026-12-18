@@ -320,6 +320,8 @@
     <string name="mh4g_overlay_show">表示</string>
     <string name="mh4g_overlay_show_zero_description">蓄積 0・残り 0 秒の項目も表示します。</string>
     <string name="mh4g_overlay_show_zero">0 の項目も表示</string>
+    <string name="mh4g_overlay_time_mss">時間を 分:秒 で表示</string>
+    <string name="mh4g_overlay_time_mss_description">時間を 秒(123s)ではなく 分:秒(2:03)で表示します。</string>
     <string name="mh4g_overlay_hp">体力</string>
     <string name="mh4g_overlay_hp_max">体力の最大値(分母)</string>
     <string name="mh4g_overlay_hp_percent" formatted="false">体力 %</string>

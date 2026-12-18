@@ -80,6 +80,11 @@ enum class BooleanSetting(
         CitraSettings.SECTION_LAYOUT,
         true
     ),
+    MH4G_OVERLAY_TIME_MSS(
+        SettingKeys.mh4g_overlay_time_mss(),
+        CitraSettings.SECTION_LAYOUT,
+        false
+    ),
     MH4G_OVERLAY_HP(
         SettingKeys.mh4g_overlay_hp(),
         CitraSettings.SECTION_LAYOUT,
