@@ -254,6 +254,7 @@ bool ReadAnswer(const std::string& answer, const std::string& nonce, Status& sta
     status.number = std::atoi(JsonField(answer, "number").c_str());
     status.limited = JsonField(answer, "limited") == "true";
     status.ta = JsonField(answer, "ta") == "true";
+    status.menu = JsonField(answer, "menu") == "true";
     status.valid_until = std::atoll(JsonField(answer, "valid_until").c_str());
     status.name = JsonField(answer, "name");
     status.error = status.state == State::Offline ? "unknown status" : "";
@@ -268,8 +269,8 @@ std::string NewNonce() {
 }
 
 void Publish(const Status& status, u32 generation) {
-    LOG_INFO(Frontend, "MH4G online: state={} number={} limited={} ta={} error={}",
-             static_cast<int>(status.state), status.number, status.limited, status.ta,
+    LOG_INFO(Frontend, "MH4G online: state={} number={} limited={} ta={} menu={} error={}",
+             static_cast<int>(status.state), status.number, status.limited, status.ta, status.menu,
              status.error);
     std::scoped_lock lock{g_mutex};
     if (generation == g_generation.load()) {
@@ -328,7 +329,7 @@ void Worker(std::string username, u32 generation) {
         Status next = status;
         if (ReadAnswer(answer, nonce, next) && next.state != State::Offline) {
             if (next.state != status.state || next.limited != status.limited ||
-                next.ta != status.ta) {
+                next.ta != status.ta || next.menu != status.menu) {
                 Publish(next, generation);
             }
             status = next;
@@ -471,6 +472,17 @@ void Start(const std::string& username) {
         g_status.state = State::Connecting;
     }
     std::thread(Worker, username, generation).detach();
+}
+
+u32 Rights() {
+    const Status status = Get();
+    if (status.state == State::Idle || status.state == State::Connecting) {
+        return 0xFFFFFFFF;
+    }
+    if (status.state != State::Approved) {
+        return 0;
+    }
+    return 1u | (status.limited ? 2u : 0u) | (status.ta ? 4u : 0u) | (status.menu ? 8u : 0u);
 }
 
 void Reset() {

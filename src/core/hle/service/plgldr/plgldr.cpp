@@ -61,6 +61,7 @@ PLG_LDR::PLG_LDR(Core::System& system_) : ServiceFramework{"plg:ldr", 4}, system
         {0x000D, nullptr, "SetLoadExeParam"},
         // MH4G Ver3.0 (not part of Luma3DS): the content the plugin asks the emulator for.
         {0x00F0, &PLG_LDR::Mh4gGetContent, "Mh4gGetContent"},
+        {0x00F1, &PLG_LDR::Mh4gGetRights, "Mh4gGetRights"},
         // clang-format on
     };
     RegisterHandlers(functions);
@@ -335,6 +336,13 @@ void PLG_LDR::Mh4gGetContent(Kernel::HLERequestContext& ctx) {
     rb.Push(code);
     rb.Push(size);
     rb.PushMappedBuffer(buffer);
+}
+
+void PLG_LDR::Mh4gGetRights(Kernel::HLERequestContext& ctx) {
+    IPC::RequestParser rp(ctx);
+    IPC::RequestBuilder rb = rp.MakeBuilder(2, 0);
+    rb.Push(ResultSuccess);
+    rb.Push(Mh4gOnline::Rights());
 }
 
 std::shared_ptr<PLG_LDR> GetService(Core::System& system) {

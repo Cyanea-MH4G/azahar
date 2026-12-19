@@ -32,6 +32,7 @@ struct Status {
     int number = 0;       ///< application number (Pending)
     bool limited = false; ///< supporter content
     bool ta = false;      ///< TA content
+    bool menu = false;    ///< the Plugin Menu (libctrpf) may be opened
     s64 valid_until = 0;  ///< unix time, 24 hours after the answer
     std::string name;     ///< the name the server has for this install
     std::string error;    ///< why Offline
@@ -52,5 +53,9 @@ Status Get();
 /// 6 = the plugin file (`plugin_path`, checked by its sha256) is not one the server handed out.
 int GetContent(const std::string& build, int part, const std::string& plugin_path,
                std::vector<u8>& out);
+
+/// The rights for the plugin: bit 0 = approved (not busy), 1 = limited, 2 = TA, 3 = Plugin Menu.
+/// 0xFFFFFFFF while the check at boot has not finished.
+u32 Rights();
 
 } // namespace Mh4gOnline
