@@ -3896,7 +3896,7 @@ void GMainWindow::UpdateStatusBar() {
             text = QStringLiteral("Ver3.0: 申請中 # %1").arg(online.number);
             break;
         case Mh4gOnline::State::Approved:
-            text = QStringLiteral("Ver3.0: 承認済み");
+            text = QStringLiteral("Ver3.0");
             break;
         case Mh4gOnline::State::Rejected:
             text = QStringLiteral("Ver3.0: 却下 # %1").arg(online.number);
