@@ -384,9 +384,20 @@ int GetContent(const std::string& build, int part, std::vector<u8>& out) {
                         JsonField(answer, "error"));
             return JsonField(answer, "error") == "no build" ? 3 : 2;
         }
+        // Only the "parts" object: the answer also has top-level "limited" / "ta" (the rights).
+        std::string parts;
+        const auto at = answer.find("\"parts\"");
+        if (at != std::string::npos) {
+            const auto open = answer.find('{', at);
+            const auto close = answer.find('}', open);
+            if (close != std::string::npos) {
+                parts = answer.substr(open, close - open + 1);
+            }
+        }
         static constexpr const char* kNames[3] = {"base", "limited", "ta"};
         for (int i = 0; i < 3; i++) {
-            g_content_parts[i] = Base64(JsonField(answer, kNames[i]));
+            g_content_parts[i] =
+                parts.empty() ? std::vector<u8>{} : Base64(JsonField(parts, kNames[i]));
         }
         g_content_build = build;
         LOG_INFO(Frontend, "MH4G online: content for build {}: base {} limited {} ta {} bytes",
