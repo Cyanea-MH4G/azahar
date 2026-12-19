@@ -34,6 +34,7 @@
 #include "core/hle/kernel/kernel.h"
 #include "core/hle/service/plgldr/plgldr.h"
 #include "core/loader/loader.h"
+#include "core/mh4g_online.h"
 
 SERIALIZE_EXPORT_IMPL(Service::PLGLDR::PLG_LDR)
 SERVICE_CONSTRUCT_IMPL(Service::PLGLDR::PLG_LDR)
@@ -58,6 +59,8 @@ PLG_LDR::PLG_LDR(Core::System& system_) : ServiceFramework{"plg:ldr", 1}, system
         {0x000B, nullptr, "SetRosalinaMenuBlock"},
         {0x000C, nullptr, "SetSwapParam"},
         {0x000D, nullptr, "SetLoadExeParam"},
+        // MH4G Ver3.0 (not part of Luma3DS): the content the plugin asks the emulator for.
+        {0x00F0, &PLG_LDR::Mh4gGetContent, "Mh4gGetContent"},
         // clang-format on
     };
     RegisterHandlers(functions);
@@ -300,6 +303,37 @@ void PLG_LDR::GetPluginPath(Kernel::HLERequestContext& ctx) {
     IPC::RequestBuilder rb = rp.MakeBuilder(1, 2);
     rb.Push(ResultSuccess);
     rb.PushMappedBuffer(path);
+}
+
+void PLG_LDR::Mh4gGetContent(Kernel::HLERequestContext& ctx) {
+    IPC::RequestParser rp(ctx);
+    const u32 part = rp.Pop<u32>();
+    const u32 id0 = rp.Pop<u32>();
+    const u32 id1 = rp.Pop<u32>();
+    const u32 id2 = rp.Pop<u32>();
+    auto buffer = rp.PopMappedBuffer();
+
+    // The build of the plugin: three of its addresses (the content is linked against them).
+    const std::string build = fmt::format("{:08x}{:08x}{:08x}", id0, id1, id2);
+    std::vector<u8> content;
+    u32 code = static_cast<u32>(Mh4gOnline::GetContent(build, static_cast<int>(part), content));
+    u32 size = 0;
+    if (code == 0) {
+        if (content.size() > buffer.GetSize()) {
+            code = 5; // does not fit
+        } else {
+            buffer.Write(content.data(), 0, content.size());
+            size = static_cast<u32>(content.size());
+        }
+    }
+    LOG_INFO(Service_PLGLDR, "Mh4gGetContent part={} build={} -> code={} size={}", part, build,
+             code, size);
+
+    IPC::RequestBuilder rb = rp.MakeBuilder(3, 2);
+    rb.Push(ResultSuccess);
+    rb.Push(code);
+    rb.Push(size);
+    rb.PushMappedBuffer(buffer);
 }
 
 std::shared_ptr<PLG_LDR> GetService(Core::System& system) {

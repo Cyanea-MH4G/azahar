@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include "common/common_types.h"
 
 // MH4G Ver3.0 (online build): asks the Ver3.0 server whether this install is approved.
@@ -43,5 +44,11 @@ void Start(const std::string& username);
 void Reset();
 
 Status Get();
+
+/// The content (machine code) a plugin of the given build may run, part 0 = base, 1 = limited,
+/// 2 = TA. Asks the server once per build (blocking) and keeps the answer in memory only.
+/// 0 = `out` is filled, 1 = the check has not finished yet (ask again), 2 = not allowed,
+/// 3 = the server has nothing for this build / part, 4 = the server could not be reached.
+int GetContent(const std::string& build, int part, std::vector<u8>& out);
 
 } // namespace Mh4gOnline

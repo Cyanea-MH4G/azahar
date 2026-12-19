@@ -9,6 +9,8 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+#include <cryptopp/base64.h>
+#include <cryptopp/filters.h>
 #include <cryptopp/naclite.h>
 #include <cryptopp/osrng.h>
 #include <cryptopp/sha.h>
@@ -176,7 +178,7 @@ std::string JsonField(const std::string& json, const std::string& key) {
 
 /// One request: box(json) to the server, box(json) back. "" when anything fails (reason in
 /// `error`).
-std::string Call(const std::string& json, std::string& error) {
+std::string Call(const std::string& json, std::string& error, std::size_t max_answer = 65536) {
     using namespace CryptoPP::NaCl;
     u8 pk[crypto_box_PUBLICKEYBYTES], sk[crypto_box_SECRETKEYBYTES], nonce[crypto_box_NONCEBYTES];
     if (crypto_box_keypair(pk, sk) != 0) {
@@ -212,7 +214,7 @@ std::string Call(const std::string& json, std::string& error) {
         return {};
     }
     const std::string& in = response->body;
-    if (in.size() < crypto_box_NONCEBYTES + 16 || in.size() > 65536) {
+    if (in.size() < crypto_box_NONCEBYTES + 16 || in.size() > max_answer) {
         error = "short answer";
         return {};
     }
@@ -334,7 +336,69 @@ void Worker(std::string username, u32 generation) {
     }
 }
 
+// The content (machine code the plugin runs) of the last "content" answer. It is kept only in
+// memory, for the build of the plugin that asked for it.
+std::mutex g_content_mutex;
+std::string g_content_build;
+std::vector<u8> g_content_parts[3];
+
+std::vector<u8> Base64(const std::string& text) {
+    std::string out;
+    try {
+        CryptoPP::StringSource source(text, true,
+                                      new CryptoPP::Base64Decoder(new CryptoPP::StringSink(out)));
+    } catch (const CryptoPP::Exception&) {
+        return {};
+    }
+    return std::vector<u8>(out.begin(), out.end());
+}
+
 } // Anonymous namespace
+
+int GetContent(const std::string& build, int part, std::vector<u8>& out) {
+    out.clear();
+    if (part < 0 || part > 2) {
+        return 3;
+    }
+    const Status status = Get();
+    if (status.state == State::Idle || status.state == State::Connecting) {
+        return 1;
+    }
+    if (status.state != State::Approved) {
+        return 2;
+    }
+    std::scoped_lock lock{g_content_mutex};
+    if (g_content_build != build) {
+        const std::string nonce = NewNonce();
+        const std::string request =
+            fmt::format(R"({{"op":"content","key":"{}","build":"{}","nonce":"{}"}})", InstallKey(),
+                        build, nonce);
+        std::string error;
+        const std::string answer = Call(request, error, 4 * 1024 * 1024);
+        if (answer.empty()) {
+            LOG_WARNING(Frontend, "MH4G online: content for build {} failed: {}", build, error);
+            return 4;
+        }
+        if (JsonField(answer, "ok") != "true" || JsonField(answer, "nonce") != nonce) {
+            LOG_WARNING(Frontend, "MH4G online: content for build {} refused: {}", build,
+                        JsonField(answer, "error"));
+            return JsonField(answer, "error") == "no build" ? 3 : 2;
+        }
+        static constexpr const char* kNames[3] = {"base", "limited", "ta"};
+        for (int i = 0; i < 3; i++) {
+            g_content_parts[i] = Base64(JsonField(answer, kNames[i]));
+        }
+        g_content_build = build;
+        LOG_INFO(Frontend, "MH4G online: content for build {}: base {} limited {} ta {} bytes",
+                 build, g_content_parts[0].size(), g_content_parts[1].size(),
+                 g_content_parts[2].size());
+    }
+    if (g_content_parts[part].empty()) {
+        return 3;
+    }
+    out = g_content_parts[part];
+    return 0;
+}
 
 void Start(const std::string& username) {
     const u32 generation = ++g_generation;
@@ -348,6 +412,14 @@ void Start(const std::string& username) {
 
 void Reset() {
     ++g_generation;
+    {
+        std::scoped_lock lock{g_content_mutex};
+        g_content_build.clear();
+        for (auto& part : g_content_parts) {
+            part.clear();
+            part.shrink_to_fit();
+        }
+    }
     std::scoped_lock lock{g_mutex};
     g_status = {};
 }
