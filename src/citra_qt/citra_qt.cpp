@@ -9,8 +9,11 @@
 #include <optional>
 #include <thread>
 #include <unordered_map>
+#include <QAbstractButton>
+#include <QClipboard>
 #include <QFileDialog>
 #include <QFutureWatcher>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QLabel>
 #include <QMessageBox>
@@ -3915,14 +3918,27 @@ void GMainWindow::UpdateStatusBar() {
         if (online.state == Mh4gOnline::State::Pending && online.number != 0 &&
             mh4g_online_number_shown != online.number) {
             mh4g_online_number_shown = online.number;
+            // The number is what the player sends, so it can be selected and there is a button
+            // that copies it (pasting "/申請 3035" as text does not start a Discord command; the
+            // command is typed and the number pasted).
             auto* box = new QMessageBox(
                 QMessageBox::Information, QStringLiteral("MH4G Ver3.0"),
-                QStringLiteral("申請中 # %1\n\n%2、# %1\n\nこの番号を Discord で /申請 %1 "
-                               "と送るか、管理者に伝えてください。\n"
+                QStringLiteral("申請中 # %1\n\n%2、# %1\n\nDiscord の #申請 で /申請 と打ち、"
+                               "この番号を入れて送ってください。\n"
                                "承認されると、次の起動から使えます。")
                     .arg(online.number)
                     .arg(QString::fromStdString(online.name)),
                 QMessageBox::Ok, this);
+            box->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            auto* copy_button =
+                box->addButton(QStringLiteral("番号をコピー"), QMessageBox::ActionRole);
+            // An ActionRole button would close the box; keep it open so the number stays visible.
+            copy_button->disconnect();
+            const QString number_text = QString::number(online.number);
+            connect(copy_button, &QAbstractButton::clicked, box, [copy_button, number_text] {
+                QGuiApplication::clipboard()->setText(number_text);
+                copy_button->setText(QStringLiteral("コピーしました"));
+            });
             box->setAttribute(Qt::WA_DeleteOnClose);
             box->setModal(false);
             box->show();
