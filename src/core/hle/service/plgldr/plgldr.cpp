@@ -316,7 +316,8 @@ void PLG_LDR::Mh4gGetContent(Kernel::HLERequestContext& ctx) {
     // The build of the plugin: three of its addresses (the content is linked against them).
     const std::string build = fmt::format("{:08x}{:08x}{:08x}", id0, id1, id2);
     std::vector<u8> content;
-    u32 code = static_cast<u32>(Mh4gOnline::GetContent(build, static_cast<int>(part), content));
+    u32 code = static_cast<u32>(
+        Mh4gOnline::GetContent(build, static_cast<int>(part), plgldr_context.plugin_path, content));
     u32 size = 0;
     if (code == 0) {
         if (content.size() > buffer.GetSize()) {

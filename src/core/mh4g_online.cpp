@@ -362,10 +362,32 @@ namespace {
 std::string g_content_busy; // build being fetched ("" = none)
 int g_content_code = 0;     // result of the last finished fetch (for g_content_build)
 
-void FetchContent(std::string build, u32 generation) {
+// sha256 of the plugin file as hex ("" if it cannot be read). The server hands out content only
+// for the plugin files it knows, so a changed plugin gets nothing.
+std::string FileSha256(const std::string& path) {
+    FileUtil::IOFile file(path, "rb");
+    if (!file.IsOpen()) {
+        return {};
+    }
+    std::vector<u8> data(file.GetSize());
+    if (data.empty() || file.ReadBytes(data.data(), data.size()) != data.size()) {
+        return {};
+    }
+    u8 digest[CryptoPP::SHA256::DIGESTSIZE];
+    CryptoPP::SHA256().CalculateDigest(digest, data.data(), data.size());
+    std::string out;
+    for (const u8 b : digest) {
+        out += fmt::format("{:02x}", b);
+    }
+    return out;
+}
+
+void FetchContent(std::string build, std::string plugin_path, u32 generation) {
     const std::string nonce = NewNonce();
-    const std::string request = fmt::format(
-        R"({{"op":"content","key":"{}","build":"{}","nonce":"{}"}})", InstallKey(), build, nonce);
+    const std::string shell = FileSha256(plugin_path);
+    const std::string request =
+        fmt::format(R"({{"op":"content","key":"{}","build":"{}","shell":"{}","nonce":"{}"}})",
+                    InstallKey(), build, shell, nonce);
     std::string error;
     const std::string answer = Call(request, error, 4 * 1024 * 1024);
     int code = 0;
@@ -376,7 +398,8 @@ void FetchContent(std::string build, u32 generation) {
     } else if (JsonField(answer, "ok") != "true" || JsonField(answer, "nonce") != nonce) {
         LOG_WARNING(Frontend, "MH4G online: content for build {} refused: {}", build,
                     JsonField(answer, "error"));
-        code = JsonField(answer, "error") == "no build" ? 3 : 2;
+        const std::string why = JsonField(answer, "error");
+        code = why == "no build" ? 3 : why == "bad shell" ? 6 : 2;
     } else {
         // Only the "parts" object: the answer also has top-level "limited" / "ta" (the rights).
         std::string parts;
@@ -409,7 +432,8 @@ void FetchContent(std::string build, u32 generation) {
 
 } // Anonymous namespace
 
-int GetContent(const std::string& build, int part, std::vector<u8>& out) {
+int GetContent(const std::string& build, int part, const std::string& plugin_path,
+               std::vector<u8>& out) {
     out.clear();
     if (part < 0 || part > 2) {
         return 3;
@@ -425,7 +449,7 @@ int GetContent(const std::string& build, int part, std::vector<u8>& out) {
     if (g_content_build != build) {
         if (g_content_busy != build) {
             g_content_busy = build;
-            std::thread(FetchContent, build, g_generation.load()).detach();
+            std::thread(FetchContent, build, plugin_path, g_generation.load()).detach();
         }
         return 1; // ask again later
     }

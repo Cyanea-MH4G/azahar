@@ -48,7 +48,9 @@ Status Get();
 /// The content (machine code) a plugin of the given build may run, part 0 = base, 1 = limited,
 /// 2 = TA. Asks the server once per build (blocking) and keeps the answer in memory only.
 /// 0 = `out` is filled, 1 = the check has not finished yet (ask again), 2 = not allowed,
-/// 3 = the server has nothing for this build / part, 4 = the server could not be reached.
-int GetContent(const std::string& build, int part, std::vector<u8>& out);
+/// 3 = the server has nothing for this build / part, 4 = the server could not be reached,
+/// 6 = the plugin file (`plugin_path`, checked by its sha256) is not one the server handed out.
+int GetContent(const std::string& build, int part, const std::string& plugin_path,
+               std::vector<u8>& out);
 
 } // namespace Mh4gOnline
