@@ -62,6 +62,7 @@ PLG_LDR::PLG_LDR(Core::System& system_) : ServiceFramework{"plg:ldr", 4}, system
         // MH4G Ver3.0 (not part of Luma3DS): the content the plugin asks the emulator for.
         {0x00F0, &PLG_LDR::Mh4gGetContent, "Mh4gGetContent"},
         {0x00F1, &PLG_LDR::Mh4gGetRights, "Mh4gGetRights"},
+        {0x00F2, &PLG_LDR::Mh4gBlit, "Mh4gBlit"},
         // clang-format on
     };
     RegisterHandlers(functions);
@@ -344,6 +345,31 @@ void PLG_LDR::Mh4gGetRights(Kernel::HLERequestContext& ctx) {
     IPC::RequestBuilder rb = rp.MakeBuilder(2, 0);
     rb.Push(ResultSuccess);
     rb.Push(Mh4gOnline::Rights());
+}
+
+// MH4G: copies a block inside the game's memory (source, destination, size). The plugin's menu is
+// drawn over the bottom screen every frame: written from the guest, each store to the framebuffer
+// took the slow path of the rasterizer cache (tens of thousands a frame, which a phone at 120 fps
+// could not keep up with). One block copy invalidates the region page by page instead.
+void PLG_LDR::Mh4gBlit(Kernel::HLERequestContext& ctx) {
+    IPC::RequestParser rp(ctx);
+    const u32 src = rp.Pop<u32>();
+    const u32 dst = rp.Pop<u32>();
+    const u32 size = rp.Pop<u32>();
+    IPC::RequestBuilder rb = rp.MakeBuilder(2, 0);
+    rb.Push(ResultSuccess);
+    const auto process = system.Kernel().GetCurrentProcess();
+    auto& memory = system.Memory();
+    if (!process || size == 0 || size > 0x100000 || src + size < src || dst + size < dst ||
+        !memory.IsValidVirtualAddress(*process, src) ||
+        !memory.IsValidVirtualAddress(*process, src + size - 1) ||
+        !memory.IsValidVirtualAddress(*process, dst) ||
+        !memory.IsValidVirtualAddress(*process, dst + size - 1)) {
+        rb.Push<u32>(1);
+        return;
+    }
+    memory.CopyBlock(*process, dst, src, size);
+    rb.Push<u32>(0);
 }
 
 std::shared_ptr<PLG_LDR> GetService(Core::System& system) {

@@ -100,11 +100,15 @@ class EmulationFragment :
     private fun startMh4gStatus() {
         if (mh4gUpdater != null) return
         mh4gUpdater = Runnable {
-            if (_binding == null) return@Runnable
+            if (_binding == null) {
+                mh4gUpdater?.let { perfStatsUpdateHandler.postDelayed(it, 1000) }
+                return@Runnable
+            }
             val parts = NativeLibrary.getMh4gStatus().split('\t')
             val state = parts.getOrNull(0)?.toIntOrNull() ?: 0
             val number = parts.getOrNull(1)?.toIntOrNull() ?: 0
             val name = parts.getOrNull(2) ?: ""
+            val error = parts.getOrNull(3) ?: ""
             if (state != mh4gLastState) {
                 mh4gLastState = state
                 val text = when (state) {
@@ -112,7 +116,11 @@ class EmulationFragment :
                     4 -> "Ver3.0: 却下 # $number"
                     5 -> "Ver3.0: 無効"
                     6 -> "Ver3.0: 別の場所で使用中です"
-                    7 -> "Ver3.0: サーバーに接続できません"
+                    7 -> if (error == "refused: too many applies") {
+                        "Ver3.0: 今日の申請が多すぎます(明日もう一度)"
+                    } else {
+                        "Ver3.0: サーバーに接続できません"
+                    }
                     else -> null
                 }
                 if (text != null) {

@@ -3908,7 +3908,10 @@ void GMainWindow::UpdateStatusBar() {
             text = QStringLiteral("Ver3.0: 別の場所で使用中です");
             break;
         case Mh4gOnline::State::Offline:
-            text = QStringLiteral("Ver3.0: サーバーに接続できません");
+            // The server answered but refused (the reason it gave), or it could not be reached
+            text = online.error == "refused: too many applies"
+                       ? QStringLiteral("Ver3.0: 今日の申請が多すぎます(明日もう一度)")
+                       : QStringLiteral("Ver3.0: サーバーに接続できません");
             break;
         }
         mh4g_online_label->setText(text);
