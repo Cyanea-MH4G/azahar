@@ -3901,6 +3901,9 @@ void GMainWindow::UpdateStatusBar() {
         case Mh4gOnline::State::Disabled:
             text = QStringLiteral("Ver3.0: 無効");
             break;
+        case Mh4gOnline::State::Busy:
+            text = QStringLiteral("Ver3.0: 別の場所で使用中です");
+            break;
         case Mh4gOnline::State::Offline:
             text = QStringLiteral("Ver3.0: サーバーに接続できません");
             break;

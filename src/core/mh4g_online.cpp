@@ -34,7 +34,11 @@ constexpr u8 kServerPublicKey[32] = {
     0x7f, 0xcc, 0x96, 0x92, 0x09, 0x26, 0xc9, 0x9b, 0x31, 0x73, 0xef, 0x0b, 0xd4, 0xd7, 0x90, 0xae,
     0x9e, 0x09, 0x23, 0xc9, 0x9c, 0xbb, 0xc1, 0xe1, 0xb6, 0x09, 0xe5, 0xde, 0x7e, 0x67, 0xdc, 0x63,
 };
-constexpr const char* kProtocolVersion = "pc-2";
+constexpr const char* kProtocolVersion = "pc-3";
+// While the game runs the server is told every 5 minutes that this install is still in use. The
+// server refuses the same install from another line while those beats keep coming, and the
+// answer to a beat carries the current rights (a revoked right stops within 5 minutes).
+constexpr int kBeatSeconds = 300;
 
 std::mutex g_mutex;
 Status g_status;
@@ -225,24 +229,66 @@ std::string Call(const std::string& json, std::string& error) {
                        opened.size() - crypto_box_ZEROBYTES);
 }
 
+/// Reads an answer of the server into `status`. False if the answer is not usable.
+bool ReadAnswer(const std::string& answer, const std::string& nonce, Status& status) {
+    if (answer.empty()) {
+        return false;
+    }
+    if (JsonField(answer, "ok") != "true") {
+        status.state = State::Offline;
+        status.error = "refused: " + JsonField(answer, "error");
+        return true;
+    }
+    if (JsonField(answer, "nonce") != nonce) {
+        return false;
+    }
+    const std::string state = JsonField(answer, "status");
+    status.state = state == "approved"   ? State::Approved
+                   : state == "pending"  ? State::Pending
+                   : state == "rejected" ? State::Rejected
+                   : state == "disabled" ? State::Disabled
+                   : state == "busy"     ? State::Busy
+                                         : State::Offline;
+    status.number = std::atoi(JsonField(answer, "number").c_str());
+    status.limited = JsonField(answer, "limited") == "true";
+    status.ta = JsonField(answer, "ta") == "true";
+    status.valid_until = std::atoll(JsonField(answer, "valid_until").c_str());
+    status.name = JsonField(answer, "name");
+    status.error = status.state == State::Offline ? "unknown status" : "";
+    return true;
+}
+
+std::string NewNonce() {
+    u8 random[16];
+    CryptoPP::AutoSeededRandomPool rng;
+    rng.GenerateBlock(random, sizeof(random));
+    return ToHex(random, sizeof(random));
+}
+
+void Publish(const Status& status, u32 generation) {
+    LOG_INFO(Frontend, "MH4G online: state={} number={} limited={} ta={} error={}",
+             static_cast<int>(status.state), status.number, status.limited, status.ta,
+             status.error);
+    std::scoped_lock lock{g_mutex};
+    if (generation == g_generation.load()) {
+        g_status = status;
+    }
+}
+
 void Worker(std::string username, u32 generation) {
     Status status;
     status.state = State::Offline;
 
-    u8 random[16];
-    CryptoPP::AutoSeededRandomPool rng;
-    rng.GenerateBlock(random, sizeof(random));
-    const std::string nonce = ToHex(random, sizeof(random));
-#ifdef _WIN32
-    const char* kind = "pc";
-#elif defined(__ANDROID__)
+    const std::string key = InstallKey();
+    std::string nonce = NewNonce();
+#ifdef __ANDROID__
     const char* kind = "android";
 #else
     const char* kind = "pc";
 #endif
     const std::string request = fmt::format(
         R"({{"op":"hello","key":"{}","name":"{}","kind":"{}","ver":"{}","nonce":"{}","machine":"{}"}})",
-        InstallKey(), JsonEscape(username), kind, kProtocolVersion, nonce, MachineHash());
+        key, JsonEscape(username), kind, kProtocolVersion, nonce, MachineHash());
 
     std::string error;
     std::string answer;
@@ -255,34 +301,36 @@ void Worker(std::string username, u32 generation) {
         }
         answer = Call(request, error);
     }
-    if (answer.empty()) {
-        status.error = error;
-    } else if (JsonField(answer, "ok") != "true") {
-        status.error = "refused: " + JsonField(answer, "error");
-    } else if (JsonField(answer, "nonce") != nonce) {
-        status.error = "old answer";
-    } else {
-        const std::string state = JsonField(answer, "status");
-        status.state = state == "approved"   ? State::Approved
-                       : state == "pending"  ? State::Pending
-                       : state == "rejected" ? State::Rejected
-                       : state == "disabled" ? State::Disabled
-                                             : State::Offline;
-        status.number = std::atoi(JsonField(answer, "number").c_str());
-        status.limited = JsonField(answer, "limited") == "true";
-        status.ta = JsonField(answer, "ta") == "true";
-        status.valid_until = std::atoll(JsonField(answer, "valid_until").c_str());
-        status.name = JsonField(answer, "name");
-        if (status.state == State::Offline) {
-            status.error = "unknown status";
-        }
+    if (!ReadAnswer(answer, nonce, status)) {
+        status.state = State::Offline;
+        status.error = answer.empty() ? error : "old answer";
     }
-    LOG_INFO(Frontend, "MH4G online: state={} number={} limited={} ta={} error={}",
-             static_cast<int>(status.state), status.number, status.limited, status.ta,
-             status.error);
-    std::scoped_lock lock{g_mutex};
-    if (generation == g_generation.load()) {
-        g_status = status;
+    Publish(status, generation);
+
+    // Beats, for as long as this boot lasts. A beat that fails changes nothing (a short loss of
+    // the line must not take the rights away); an answer always replaces the state.
+    while (status.state == State::Approved || status.state == State::Pending) {
+        for (int second = 0; second < kBeatSeconds; second++) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            if (generation != g_generation.load()) {
+                return;
+            }
+        }
+        nonce = NewNonce();
+        const std::string beat =
+            fmt::format(R"({{"op":"beat","key":"{}","nonce":"{}"}})", key, nonce);
+        answer = Call(beat, error);
+        if (generation != g_generation.load()) {
+            return;
+        }
+        Status next = status;
+        if (ReadAnswer(answer, nonce, next) && next.state != State::Offline) {
+            if (next.state != status.state || next.limited != status.limited ||
+                next.ta != status.ta) {
+                Publish(next, generation);
+            }
+            status = next;
+        }
     }
 }
 

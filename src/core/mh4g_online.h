@@ -22,6 +22,7 @@ enum class State {
     Approved,
     Rejected,
     Disabled,
+    Busy,    ///< the same install is in use on another line right now (this boot is refused)
     Offline, ///< the server could not be reached or the answer was not valid
 };
 
