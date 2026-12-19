@@ -110,9 +110,11 @@
 #include "core/file_sys/archive_source_sd_savedata.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/hle/service/am/am.h"
+#include "core/hle/service/cfg/cfg.h"
 #include "core/hle/service/fs/archive.h"
 #include "core/hle/service/nfc/nfc.h"
 #include "core/loader/loader.h"
+#include "core/mh4g_online.h"
 #include "core/movie.h"
 #include "core/savestate.h"
 #include "core/system_titles.h"
@@ -625,6 +627,10 @@ void GMainWindow::InitializeWidgets() {
     artic_traffic_label->setToolTip(
         tr("Current Artic traffic speed. Higher values indicate bigger transfer loads."));
 
+    mh4g_online_label = new QLabel();
+    mh4g_online_label->setToolTip(
+        QStringLiteral("MH4G Ver3.0: the state of this install on the Ver3.0 server."));
+
     emu_speed_label = new QLabel();
     emu_speed_label->setToolTip(tr("Current emulation speed. Values higher or lower than 100% "
                                    "indicate emulation is running faster or slower than a 3DS."));
@@ -636,8 +642,8 @@ void GMainWindow::InitializeWidgets() {
         tr("Time taken to emulate a 3DS frame, not counting framelimiting or v-sync. For "
            "full-speed emulation this should be at most 16.67 ms."));
 
-    for (auto& label : {loading_shaders_label, artic_traffic_label, emu_speed_label, game_fps_label,
-                        emu_frametime_label}) {
+    for (auto& label : {loading_shaders_label, artic_traffic_label, mh4g_online_label,
+                        emu_speed_label, game_fps_label, emu_frametime_label}) {
         label->setVisible(false);
         label->setFrameStyle(QFrame::NoFrame);
         label->setContentsMargins(4, 0, 4, 0);
@@ -1694,6 +1700,15 @@ void GMainWindow::BootGame(const QString& filename) {
     // Join the last room once if auto-connect is on (no popups, no retry)
     multiplayer_state->AutoConnectLastRoom();
 
+    // MH4G Ver3.0 (online build): ask the Ver3.0 server about this install. The first contact
+    // files an application; the answer carries the number shown to the player.
+    mh4g_online_number_shown = 0;
+    if (game_title_id == Mh4gOnline::kTitleId) {
+        Mh4gOnline::Start(Service::CFG::GetUsername(system));
+    } else {
+        Mh4gOnline::Reset();
+    }
+
     connect(render_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
     connect(render_window, &GRenderWindow::MouseActivity, this, &GMainWindow::OnMouseActivity);
     connect(secondary_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
@@ -1821,6 +1836,8 @@ void GMainWindow::ShutdownGame() {
 
     // Disable status bar updates
     status_bar_update_timer.stop();
+    Mh4gOnline::Reset();
+    mh4g_online_label->setVisible(false);
     message_label_used_for_movie = false;
     show_artic_label = false;
     loading_shaders_label->setVisible(false);
@@ -3860,6 +3877,53 @@ void GMainWindow::UpdateStatusBar() {
     if (!emu_thread) [[unlikely]] {
         status_bar_update_timer.stop();
         return;
+    }
+
+    // MH4G Ver3.0 (online build): the state of this install
+    {
+        const Mh4gOnline::Status online = Mh4gOnline::Get();
+        QString text;
+        switch (online.state) {
+        case Mh4gOnline::State::Idle:
+            break;
+        case Mh4gOnline::State::Connecting:
+            text = QStringLiteral("Ver3.0: 接続中");
+            break;
+        case Mh4gOnline::State::Pending:
+            text = QStringLiteral("Ver3.0: 申請中 # %1").arg(online.number);
+            break;
+        case Mh4gOnline::State::Approved:
+            text = QStringLiteral("Ver3.0: 承認済み");
+            break;
+        case Mh4gOnline::State::Rejected:
+            text = QStringLiteral("Ver3.0: 却下 # %1").arg(online.number);
+            break;
+        case Mh4gOnline::State::Disabled:
+            text = QStringLiteral("Ver3.0: 無効");
+            break;
+        case Mh4gOnline::State::Offline:
+            text = QStringLiteral("Ver3.0: サーバーに接続できません");
+            break;
+        }
+        mh4g_online_label->setText(text);
+        mh4g_online_label->setVisible(!text.isEmpty());
+        // The status bar is hidden in fullscreen, so the number is also shown once in a window
+        // that does not stop the game.
+        if (online.state == Mh4gOnline::State::Pending && online.number != 0 &&
+            mh4g_online_number_shown != online.number) {
+            mh4g_online_number_shown = online.number;
+            auto* box = new QMessageBox(
+                QMessageBox::Information, QStringLiteral("MH4G Ver3.0"),
+                QStringLiteral("申請中 # %1\n\n%2、# %1\n\nこの番号を Discord で /申請 %1 "
+                               "と送るか、管理者に伝えてください。\n"
+                               "承認されると、次の起動から使えます。")
+                    .arg(online.number)
+                    .arg(QString::fromStdString(online.name)),
+                QMessageBox::Ok, this);
+            box->setAttribute(Qt::WA_DeleteOnClose);
+            box->setModal(false);
+            box->show();
+        }
     }
 
     // Update movie status

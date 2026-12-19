@@ -480,6 +480,8 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     loader/smdh.h
     memory.cpp
     memory.h
+    mh4g_online.cpp
+    mh4g_online.h
     movie.cpp
     movie.h
     nus_download.cpp

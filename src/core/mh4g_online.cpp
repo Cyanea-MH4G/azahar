@@ -1,0 +1,298 @@
+// Copyright Citra Emulator Project / Azahar Emulator Project
+// Licensed under GPLv2 or any later version
+// Refer to the license.txt file included.
+
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <thread>
+#include <vector>
+#include <cryptopp/naclite.h>
+#include <cryptopp/osrng.h>
+#include <cryptopp/sha.h>
+#include <fmt/format.h>
+#include <httplib.h>
+#include "common/file_util.h"
+#include "common/logging/log.h"
+#include "core/mh4g_online.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace Mh4gOnline {
+
+namespace {
+
+// The Ver3.0 server (plain HTTP; every body is a NaCl box, so only the holder of the server's
+// secret key can answer).
+constexpr const char* kHost = "133.167.65.168";
+constexpr int kPort = 24880;
+constexpr u8 kServerPublicKey[32] = {
+    0x7f, 0xcc, 0x96, 0x92, 0x09, 0x26, 0xc9, 0x9b, 0x31, 0x73, 0xef, 0x0b, 0xd4, 0xd7, 0x90, 0xae,
+    0x9e, 0x09, 0x23, 0xc9, 0x9c, 0xbb, 0xc1, 0xe1, 0xb6, 0x09, 0xe5, 0xde, 0x7e, 0x67, 0xdc, 0x63,
+};
+constexpr const char* kProtocolVersion = "pc-1";
+
+std::mutex g_mutex;
+Status g_status;
+std::atomic<u32> g_generation{0};
+
+std::string ToHex(const u8* data, std::size_t size) {
+    static const char* digits = "0123456789abcdef";
+    std::string out;
+    out.reserve(size * 2);
+    for (std::size_t i = 0; i < size; i++) {
+        out.push_back(digits[data[i] >> 4]);
+        out.push_back(digits[data[i] & 15]);
+    }
+    return out;
+}
+
+/// A value that stays the same on this machine and differs on another one ("" if unknown).
+std::string MachineId() {
+#ifdef _WIN32
+    char buf[128] = {};
+    DWORD size = sizeof(buf) - 1;
+    if (RegGetValueA(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Cryptography", "MachineGuid",
+                     RRF_RT_REG_SZ | 0x00010000 /* RRF_SUBKEY_WOW6464KEY */, nullptr, buf,
+                     &size) == ERROR_SUCCESS) {
+        return std::string(buf);
+    }
+    return {};
+#elif defined(__linux__) && !defined(__ANDROID__)
+    std::string id;
+    if (FileUtil::ReadFileToString(true, "/etc/machine-id", id) > 0) {
+        while (!id.empty() && (id.back() == '\n' || id.back() == '\r')) {
+            id.pop_back();
+        }
+        return id;
+    }
+    return {};
+#else
+    return {};
+#endif
+}
+
+/// The install's key: sha256(32 random bytes kept in the config folder + the machine's id).
+/// Copying the file to another machine gives another key, i.e. a new application.
+std::string InstallKey() {
+    const std::string path =
+        FileUtil::GetUserPath(FileUtil::UserPath::ConfigDir) + "mh4g_online.key";
+    std::string seed;
+    bool ok = false;
+    if (FileUtil::Exists(path) && FileUtil::ReadFileToString(true, path, seed) > 0) {
+        while (!seed.empty() &&
+               (seed.back() == '\n' || seed.back() == '\r' || seed.back() == ' ')) {
+            seed.pop_back();
+        }
+        ok = seed.size() == 64 && seed.find_first_not_of("0123456789abcdef") == std::string::npos;
+    }
+    if (!ok) {
+        u8 random[32];
+        CryptoPP::AutoSeededRandomPool rng;
+        rng.GenerateBlock(random, sizeof(random));
+        seed = ToHex(random, sizeof(random));
+        if (FileUtil::WriteStringToFile(true, path, seed) == 0) {
+            LOG_ERROR(Frontend, "MH4G online: could not write {}", path);
+        }
+    }
+    const std::string material = seed + "|" + MachineId();
+    u8 digest[CryptoPP::SHA256::DIGESTSIZE];
+    CryptoPP::SHA256().CalculateDigest(digest, reinterpret_cast<const u8*>(material.data()),
+                                       material.size());
+    return ToHex(digest, sizeof(digest));
+}
+
+std::string JsonEscape(const std::string& in) {
+    std::string out;
+    for (const unsigned char c : in) {
+        if (c == '"' || c == '\\') {
+            out.push_back('\\');
+            out.push_back(static_cast<char>(c));
+        } else if (c < 0x20) {
+            out += fmt::format("\\u{:04x}", c);
+        } else {
+            out.push_back(static_cast<char>(c));
+        }
+    }
+    return out;
+}
+
+/// The value of "key" in a flat JSON object, as text (strings without their quotes). The
+/// answers of the server are flat and short, so this is all the parsing that is needed.
+std::string JsonField(const std::string& json, const std::string& key) {
+    const std::string needle = "\"" + key + "\"";
+    std::size_t pos = json.find(needle);
+    if (pos == std::string::npos) {
+        return {};
+    }
+    pos = json.find(':', pos + needle.size());
+    if (pos == std::string::npos) {
+        return {};
+    }
+    pos++;
+    while (pos < json.size() && json[pos] == ' ') {
+        pos++;
+    }
+    if (pos >= json.size()) {
+        return {};
+    }
+    std::string out;
+    if (json[pos] == '"') {
+        for (pos++; pos < json.size() && json[pos] != '"'; pos++) {
+            if (json[pos] == '\\' && pos + 1 < json.size()) {
+                pos++;
+            }
+            out.push_back(json[pos]);
+        }
+    } else {
+        while (pos < json.size() && json[pos] != ',' && json[pos] != '}' && json[pos] != ' ') {
+            out.push_back(json[pos++]);
+        }
+    }
+    return out;
+}
+
+/// One request: box(json) to the server, box(json) back. "" when anything fails (reason in
+/// `error`).
+std::string Call(const std::string& json, std::string& error) {
+    using namespace CryptoPP::NaCl;
+    u8 pk[crypto_box_PUBLICKEYBYTES], sk[crypto_box_SECRETKEYBYTES], nonce[crypto_box_NONCEBYTES];
+    if (crypto_box_keypair(pk, sk) != 0) {
+        error = "keypair";
+        return {};
+    }
+    CryptoPP::AutoSeededRandomPool rng;
+    rng.GenerateBlock(nonce, sizeof(nonce));
+
+    std::vector<u8> plain(crypto_box_ZEROBYTES + json.size(), 0);
+    std::memcpy(plain.data() + crypto_box_ZEROBYTES, json.data(), json.size());
+    std::vector<u8> boxed(plain.size(), 0);
+    if (crypto_box(boxed.data(), plain.data(), plain.size(), nonce, kServerPublicKey, sk) != 0) {
+        error = "box";
+        return {};
+    }
+    std::string body(reinterpret_cast<const char*>(pk), sizeof(pk));
+    body.append(reinterpret_cast<const char*>(nonce), sizeof(nonce));
+    body.append(reinterpret_cast<const char*>(boxed.data()) + crypto_box_BOXZEROBYTES,
+                boxed.size() - crypto_box_BOXZEROBYTES);
+
+    httplib::Client client(kHost, kPort);
+    client.set_connection_timeout(6);
+    client.set_read_timeout(8);
+    client.set_write_timeout(6);
+    const auto response = client.Post("/v1", body, "application/octet-stream");
+    if (!response) {
+        error = "no answer";
+        return {};
+    }
+    if (response->status != 200) {
+        error = fmt::format("http {}", response->status);
+        return {};
+    }
+    const std::string& in = response->body;
+    if (in.size() < crypto_box_NONCEBYTES + 16 || in.size() > 65536) {
+        error = "short answer";
+        return {};
+    }
+    std::vector<u8> cipher(crypto_box_BOXZEROBYTES + in.size() - crypto_box_NONCEBYTES, 0);
+    std::memcpy(cipher.data() + crypto_box_BOXZEROBYTES, in.data() + crypto_box_NONCEBYTES,
+                in.size() - crypto_box_NONCEBYTES);
+    std::vector<u8> opened(cipher.size(), 0);
+    if (crypto_box_open(opened.data(), cipher.data(), cipher.size(),
+                        reinterpret_cast<const u8*>(in.data()), kServerPublicKey, sk) != 0) {
+        error = "answer is not from the server";
+        return {};
+    }
+    return std::string(reinterpret_cast<const char*>(opened.data()) + crypto_box_ZEROBYTES,
+                       opened.size() - crypto_box_ZEROBYTES);
+}
+
+void Worker(std::string username, u32 generation) {
+    Status status;
+    status.state = State::Offline;
+
+    u8 random[16];
+    CryptoPP::AutoSeededRandomPool rng;
+    rng.GenerateBlock(random, sizeof(random));
+    const std::string nonce = ToHex(random, sizeof(random));
+#ifdef _WIN32
+    const char* kind = "pc";
+#elif defined(__ANDROID__)
+    const char* kind = "android";
+#else
+    const char* kind = "pc";
+#endif
+    const std::string request = fmt::format(
+        R"({{"op":"hello","key":"{}","name":"{}","kind":"{}","ver":"{}","nonce":"{}"}})",
+        InstallKey(), JsonEscape(username), kind, kProtocolVersion, nonce);
+
+    std::string error;
+    std::string answer;
+    for (int attempt = 0; attempt < 3 && answer.empty(); attempt++) {
+        if (attempt > 0) {
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+        }
+        if (generation != g_generation.load()) {
+            return;
+        }
+        answer = Call(request, error);
+    }
+    if (answer.empty()) {
+        status.error = error;
+    } else if (JsonField(answer, "ok") != "true") {
+        status.error = "refused: " + JsonField(answer, "error");
+    } else if (JsonField(answer, "nonce") != nonce) {
+        status.error = "old answer";
+    } else {
+        const std::string state = JsonField(answer, "status");
+        status.state = state == "approved"   ? State::Approved
+                       : state == "pending"  ? State::Pending
+                       : state == "rejected" ? State::Rejected
+                       : state == "disabled" ? State::Disabled
+                                             : State::Offline;
+        status.number = std::atoi(JsonField(answer, "number").c_str());
+        status.limited = JsonField(answer, "limited") == "true";
+        status.ta = JsonField(answer, "ta") == "true";
+        status.valid_until = std::atoll(JsonField(answer, "valid_until").c_str());
+        status.name = JsonField(answer, "name");
+        if (status.state == State::Offline) {
+            status.error = "unknown status";
+        }
+    }
+    LOG_INFO(Frontend, "MH4G online: state={} number={} limited={} ta={} error={}",
+             static_cast<int>(status.state), status.number, status.limited, status.ta,
+             status.error);
+    std::scoped_lock lock{g_mutex};
+    if (generation == g_generation.load()) {
+        g_status = status;
+    }
+}
+
+} // Anonymous namespace
+
+void Start(const std::string& username) {
+    const u32 generation = ++g_generation;
+    {
+        std::scoped_lock lock{g_mutex};
+        g_status = {};
+        g_status.state = State::Connecting;
+    }
+    std::thread(Worker, username, generation).detach();
+}
+
+void Reset() {
+    ++g_generation;
+    std::scoped_lock lock{g_mutex};
+    g_status = {};
+}
+
+Status Get() {
+    std::scoped_lock lock{g_mutex};
+    return g_status;
+}
+
+} // namespace Mh4gOnline
