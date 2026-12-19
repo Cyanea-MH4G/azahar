@@ -322,7 +322,8 @@ void PLG_LDR::Mh4gGetContent(Kernel::HLERequestContext& ctx) {
     u32 size = 0;
     if (code == 0) {
         if (content.size() > buffer.GetSize()) {
-            code = 5; // does not fit
+            code = 5; // does not fit: the size tells the plugin how much to ask with
+            size = static_cast<u32>(content.size());
         } else {
             buffer.Write(content.data(), 0, content.size());
             size = static_cast<u32>(content.size());

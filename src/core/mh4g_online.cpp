@@ -14,6 +14,7 @@
 #include <cryptopp/naclite.h>
 #include <cryptopp/osrng.h>
 #include <cryptopp/sha.h>
+#include <cryptopp/zlib.h>
 #include <fmt/format.h>
 #include <httplib.h>
 #include "common/file_util.h"
@@ -341,7 +342,7 @@ void Worker(std::string username, u32 generation) {
 // memory, for the build of the plugin that asked for it.
 std::mutex g_content_mutex;
 std::string g_content_build;
-std::vector<u8> g_content_parts[3];
+std::vector<u8> g_content_parts[4]; // base, limited, TA (machine code), the cheats text
 
 std::vector<u8> Base64(const std::string& text) {
     std::string out;
@@ -392,7 +393,7 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
     std::string error;
     const std::string answer = Call(request, error, 4 * 1024 * 1024);
     int code = 0;
-    std::vector<u8> got[3];
+    std::vector<u8> got[4];
     if (answer.empty()) {
         LOG_WARNING(Frontend, "MH4G online: content for build {} failed: {}", build, error);
         code = 4;
@@ -416,8 +417,23 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
         for (int i = 0; i < 3; i++) {
             got[i] = parts.empty() ? std::vector<u8>{} : Base64(JsonField(parts, kNames[i]));
         }
-        LOG_INFO(Frontend, "MH4G online: content for build {}: base {} limited {} ta {} bytes",
-                 build, got[0].size(), got[1].size(), got[2].size());
+        // The cheats of the plugin (the ActionReplay text the overlay shows): zlib, then base64.
+        const std::vector<u8> packed = Base64(JsonField(answer, "cheats"));
+        if (!packed.empty()) {
+            try {
+                std::string text;
+                CryptoPP::StringSource source(
+                    packed.data(), packed.size(), true,
+                    new CryptoPP::ZlibDecompressor(new CryptoPP::StringSink(text)));
+                got[3].assign(text.begin(), text.end());
+            } catch (const CryptoPP::Exception& e) {
+                LOG_WARNING(Frontend, "MH4G online: the cheats could not be unpacked: {}",
+                            e.what());
+            }
+        }
+        LOG_INFO(Frontend,
+                 "MH4G online: content for build {}: base {} limited {} ta {} cheats {} bytes",
+                 build, got[0].size(), got[1].size(), got[2].size(), got[3].size());
     }
     std::scoped_lock lock{g_content_mutex};
     if (generation != g_generation.load() || g_content_busy != build) {
@@ -426,7 +442,7 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
     g_content_busy.clear();
     g_content_build = build;
     g_content_code = code;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         g_content_parts[i] = std::move(got[i]);
     }
 }
@@ -436,7 +452,7 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
 int GetContent(const std::string& build, int part, const std::string& plugin_path,
                std::vector<u8>& out) {
     out.clear();
-    if (part < 0 || part > 2) {
+    if (part < 0 || part > 3) {
         return 3;
     }
     const Status status = Get();
