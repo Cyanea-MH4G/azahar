@@ -34,7 +34,7 @@ constexpr u8 kServerPublicKey[32] = {
     0x7f, 0xcc, 0x96, 0x92, 0x09, 0x26, 0xc9, 0x9b, 0x31, 0x73, 0xef, 0x0b, 0xd4, 0xd7, 0x90, 0xae,
     0x9e, 0x09, 0x23, 0xc9, 0x9c, 0xbb, 0xc1, 0xe1, 0xb6, 0x09, 0xe5, 0xde, 0x7e, 0x67, 0xdc, 0x63,
 };
-constexpr const char* kProtocolVersion = "pc-1";
+constexpr const char* kProtocolVersion = "pc-2";
 
 std::mutex g_mutex;
 Status g_status;
@@ -100,6 +100,20 @@ std::string InstallKey() {
         }
     }
     const std::string material = seed + "|" + MachineId();
+    u8 digest[CryptoPP::SHA256::DIGESTSIZE];
+    CryptoPP::SHA256().CalculateDigest(digest, reinterpret_cast<const u8*>(material.data()),
+                                       material.size());
+    return ToHex(digest, sizeof(digest));
+}
+
+/// The machine's id as the server sees it (a hash, never the id itself; "" if unknown). It lets
+/// the server recognise a machine it has banned even after the key file was deleted.
+std::string MachineHash() {
+    const std::string id = MachineId();
+    if (id.empty()) {
+        return {};
+    }
+    const std::string material = "mh4g-machine|" + id;
     u8 digest[CryptoPP::SHA256::DIGESTSIZE];
     CryptoPP::SHA256().CalculateDigest(digest, reinterpret_cast<const u8*>(material.data()),
                                        material.size());
@@ -227,8 +241,8 @@ void Worker(std::string username, u32 generation) {
     const char* kind = "pc";
 #endif
     const std::string request = fmt::format(
-        R"({{"op":"hello","key":"{}","name":"{}","kind":"{}","ver":"{}","nonce":"{}"}})",
-        InstallKey(), JsonEscape(username), kind, kProtocolVersion, nonce);
+        R"({{"op":"hello","key":"{}","name":"{}","kind":"{}","ver":"{}","nonce":"{}","machine":"{}"}})",
+        InstallKey(), JsonEscape(username), kind, kProtocolVersion, nonce, MachineHash());
 
     std::string error;
     std::string answer;
