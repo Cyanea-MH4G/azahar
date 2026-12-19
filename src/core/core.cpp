@@ -1035,6 +1035,10 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
     }
 
     ar&* memory.get();
+    if (Archive::is_loading::value) {
+        // The rasterizer cache is empty after a load; the state may say otherwise (see the header)
+        memory->ResetRasterizerCacheMarks();
+    }
     ar&* kernel.get();
     ar&* gpu.get();
     ar & movie;

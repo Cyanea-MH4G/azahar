@@ -660,6 +660,13 @@ public:
      */
     void RasterizerMarkRegionCached(PAddr start, u32 size, bool cached);
 
+    /// Takes the "cached by the rasterizer" mark off every page. A state saved with
+    /// keep_custom_textures_on_savestate holds the marks of the cache it was saved with (the cache
+    /// is not cleared for it), while a load starts with an empty cache: the first surface made
+    /// after such a load found its pages already marked (UNREACHABLE in
+    /// RasterizerMarkRegionCached). Called right after the memory of a state is loaded.
+    void ResetRasterizerCacheMarks();
+
     /// For a rasterizer-accessible PAddr, gets a list of all possible VAddr
     std::vector<VAddr> PhysicalToVirtualAddressForRasterizer(PAddr addr);
 

@@ -1043,6 +1043,39 @@ void MemorySystem::RasterizerMarkRegionCached(PAddr start, u32 size, bool cached
     }
 }
 
+void MemorySystem::ResetRasterizerCacheMarks() {
+    // Every page of the regions the rasterizer caches (the ranges RasterizerCacheMarker knows)
+    static constexpr std::pair<VAddr, VAddr> regions[] = {
+        {VRAM_VADDR, VRAM_VADDR_END},
+        {LINEAR_HEAP_VADDR, LINEAR_HEAP_VADDR_END},
+        {NEW_LINEAR_HEAP_VADDR, NEW_LINEAR_HEAP_VADDR_END},
+        {PLUGIN_3GX_FB_VADDR, PLUGIN_3GX_FB_VADDR_END},
+    };
+    u32 reset = 0;
+    for (const auto& [begin, end] : regions) {
+        for (VAddr vaddr = begin; vaddr < end; vaddr += CITRA_PAGE_SIZE) {
+            if (!impl->cache_marker.IsCached(vaddr)) {
+                continue;
+            }
+            impl->cache_marker.Mark(vaddr, false);
+            reset++;
+            for (auto& page_table : impl->page_table_list) {
+                PageType& page_type = page_table->attributes[vaddr >> CITRA_PAGE_BITS];
+                if (page_type == PageType::RasterizerCachedMemory) {
+                    page_type = PageType::Memory;
+                    page_table->pointers[vaddr >> CITRA_PAGE_BITS] =
+                        GetPointerForRasterizerCache(vaddr & ~CITRA_PAGE_MASK);
+                } else if (page_type == PageType::RasterizerCachedMemoryWatchpoint) {
+                    page_type = PageType::MemoryWatchpoint;
+                }
+            }
+        }
+    }
+    if (reset != 0) {
+        LOG_INFO(HW_Memory, "{} pages of the loaded state were marked as cached: reset", reset);
+    }
+}
+
 u8 MemorySystem::Read8(const VAddr addr) {
     return Read<u8>(impl->current_page_table, addr);
 }
