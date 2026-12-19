@@ -58,6 +58,9 @@ std::string ToHex(const u8* data, std::size_t size) {
     return out;
 }
 
+std::mutex g_android_id_mutex;
+std::string g_android_id; // Android: set by the app (SetMachineId)
+
 /// A value that stays the same on this machine and differs on another one ("" if unknown).
 std::string MachineId() {
 #ifdef _WIN32
@@ -78,6 +81,9 @@ std::string MachineId() {
         return id;
     }
     return {};
+#elif defined(__ANDROID__)
+    std::scoped_lock lock{g_android_id_mutex};
+    return g_android_id;
 #else
     return {};
 #endif
@@ -499,6 +505,11 @@ u32 Rights() {
         return 0;
     }
     return 1u | (status.limited ? 2u : 0u) | (status.ta ? 4u : 0u) | (status.menu ? 8u : 0u);
+}
+
+void SetMachineId(const std::string& id) {
+    std::scoped_lock lock{g_android_id_mutex};
+    g_android_id = id;
 }
 
 void Reset() {

@@ -213,6 +213,12 @@ object NativeLibrary {
      */
     external fun getPerfStats(): DoubleArray
 
+    /** MH4G Ver3.0 (online build): this device's id (Settings.Secure.ANDROID_ID). */
+    external fun setMh4gMachineId(id: String)
+
+    /** MH4G Ver3.0 (online build): "state\tnumber\tname" (see native.cpp). */
+    external fun getMh4gStatus(): String
+
     /**
      * Notifies the core emulation that the layout should be updated
      */

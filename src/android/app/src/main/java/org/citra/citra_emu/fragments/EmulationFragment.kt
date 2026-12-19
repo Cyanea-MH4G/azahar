@@ -92,6 +92,64 @@ class EmulationFragment :
     private lateinit var emulationState: EmulationState
     private var perfStatsUpdater: Runnable? = null
 
+    // MH4G Ver3.0 (online build): the state of this install, checked once a second
+    private var mh4gUpdater: Runnable? = null
+    private var mh4gLastState = -1
+    private var mh4gNumberShown = 0
+
+    private fun startMh4gStatus() {
+        if (mh4gUpdater != null) return
+        mh4gUpdater = Runnable {
+            if (_binding == null) return@Runnable
+            val parts = NativeLibrary.getMh4gStatus().split('\t')
+            val state = parts.getOrNull(0)?.toIntOrNull() ?: 0
+            val number = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            val name = parts.getOrNull(2) ?: ""
+            if (state != mh4gLastState) {
+                mh4gLastState = state
+                val text = when (state) {
+                    3 -> "Ver3.0"
+                    4 -> "Ver3.0: 却下 # $number"
+                    5 -> "Ver3.0: 無効"
+                    6 -> "Ver3.0: 別の場所で使用中です"
+                    7 -> "Ver3.0: サーバーに接続できません"
+                    else -> null
+                }
+                if (text != null) {
+                    Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show()
+                }
+            }
+            // The number is what the player sends to the owner: shown once, with a copy button
+            if (state == 2 && number != 0 && mh4gNumberShown != number) {
+                mh4gNumberShown = number
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("MH4G Ver3.0")
+                    .setMessage(
+                        "申請中 # $number\n\n$name、# $number\n\n" +
+                            "Discord の #申請 で /申請 と打ち、この番号を入れて送ってください。\n" +
+                            "承認されると、次の起動から使えます。"
+                    )
+                    .setNeutralButton("番号をコピー") { _, _ ->
+                        val clipboard = requireContext().getSystemService(
+                            Context.CLIPBOARD_SERVICE
+                        ) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText("MH4G", number.toString())
+                        )
+                        Toast.makeText(
+                            requireContext(),
+                            "番号 $number をコピーしました",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+            mh4gUpdater?.let { perfStatsUpdateHandler.postDelayed(it, 1000) }
+        }
+        perfStatsUpdateHandler.post(mh4gUpdater!!)
+    }
+
     private val emulationActivity: EmulationActivity
         get() = (requireActivity() as EmulationActivity)
 
@@ -155,6 +213,14 @@ class EmulationFragment :
         val insertedCartridge = preferences.getString("insertedCartridge", "")
         NativeLibrary.setInsertedCartridge(insertedCartridge ?: "")
 
+        // MH4G Ver3.0 (online build): this device's id, so the server knows the device
+        NativeLibrary.setMh4gMachineId(
+            android.provider.Settings.Secure.getString(
+                requireContext().contentResolver,
+                android.provider.Settings.Secure.ANDROID_ID
+            ) ?: ""
+        )
+
         Log.info("[EmulationFragment] Starting application " + launchPath)
 
         // So this fragment doesn't restart on configuration changes; i.e. rotation.
@@ -194,6 +260,7 @@ class EmulationFragment :
     // This is using the correct scope, lint is just acting up
     @SuppressLint("UnsafeRepeatOnLifecycleDetector")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        startMh4gStatus() // MH4G Ver3.0 (online build)
         super.onViewCreated(view, savedInstanceState)
         if (requireActivity().isFinishing) {
             return
@@ -553,6 +620,8 @@ class EmulationFragment :
     }
 
     override fun onDestroyView() {
+        mh4gUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
+        mh4gUpdater = null
         perfStatsUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
         perfStatsUpdater = null
         super.onDestroyView()

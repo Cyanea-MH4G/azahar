@@ -41,6 +41,10 @@ struct Status {
 /// Starts (or restarts) the check in a background thread. `username` is the console's user name.
 void Start(const std::string& username);
 
+/// Android: the device's id (Settings.Secure.ANDROID_ID), given by the app before the game starts.
+/// Other systems read their id themselves.
+void SetMachineId(const std::string& id);
+
 /// Forgets the last answer (when the game is stopped).
 void Reset();
 

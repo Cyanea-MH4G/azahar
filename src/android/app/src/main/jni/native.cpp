@@ -45,6 +45,7 @@
 #include "core/hle/service/nfc/nfc.h"
 #include "core/hw/unique_data.h"
 #include "core/loader/loader.h"
+#include "core/mh4g_online.h"
 #include "core/savestate.h"
 #include "core/system_titles.h"
 #include "jni/android_common/android_common.h"
@@ -212,6 +213,7 @@ static void TryShutdown() {
     Core::System& system{Core::System::GetInstance()};
 
     system.Shutdown();
+    Mh4gOnline::Reset(); // MH4G Ver3.0 (online build): forget the answer of this boot
     system.EjectCartridge();
 
     window.reset();
@@ -375,6 +377,14 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath) {
 
     if (load_result != Core::System::ResultStatus::Success) {
         return load_result;
+    }
+
+    // MH4G Ver3.0 (online build): ask the Ver3.0 server about this install (background thread).
+    // The first contact files an application; the app shows the number (getMh4gStatus).
+    if (program_id == Mh4gOnline::kTitleId) {
+        Mh4gOnline::Start(Service::CFG::GetUsername(system));
+    } else {
+        Mh4gOnline::Reset();
     }
 
     stop_run = false;
@@ -1026,6 +1036,21 @@ void Java_org_citra_citra_1emu_NativeLibrary_reloadSettings([[maybe_unused]] JNI
     }
 
     system.ApplySettings();
+}
+
+void Java_org_citra_citra_1emu_NativeLibrary_setMh4gMachineId(JNIEnv* env,
+                                                              [[maybe_unused]] jobject obj,
+                                                              jstring j_id) {
+    Mh4gOnline::SetMachineId(GetJString(env, j_id));
+}
+
+/// MH4G Ver3.0 (online build): "state<TAB>number<TAB>name". state: 0 idle, 1 connecting,
+/// 2 pending, 3 approved, 4 rejected, 5 disabled, 6 busy, 7 offline.
+jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gStatus(JNIEnv* env,
+                                                              [[maybe_unused]] jobject obj) {
+    const Mh4gOnline::Status status = Mh4gOnline::Get();
+    return ToJString(
+        env, fmt::format("{}\t{}\t{}", static_cast<int>(status.state), status.number, status.name));
 }
 
 jdoubleArray Java_org_citra_citra_1emu_NativeLibrary_getPerfStats(JNIEnv* env,
