@@ -355,6 +355,60 @@ std::vector<u8> Base64(const std::string& text) {
 
 } // Anonymous namespace
 
+namespace {
+
+// The fetch runs on its own thread: the plg:ldr command is answered on the emulation thread, and
+// waiting for the server there stopped the game for the whole round trip.
+std::string g_content_busy; // build being fetched ("" = none)
+int g_content_code = 0;     // result of the last finished fetch (for g_content_build)
+
+void FetchContent(std::string build, u32 generation) {
+    const std::string nonce = NewNonce();
+    const std::string request = fmt::format(
+        R"({{"op":"content","key":"{}","build":"{}","nonce":"{}"}})", InstallKey(), build, nonce);
+    std::string error;
+    const std::string answer = Call(request, error, 4 * 1024 * 1024);
+    int code = 0;
+    std::vector<u8> got[3];
+    if (answer.empty()) {
+        LOG_WARNING(Frontend, "MH4G online: content for build {} failed: {}", build, error);
+        code = 4;
+    } else if (JsonField(answer, "ok") != "true" || JsonField(answer, "nonce") != nonce) {
+        LOG_WARNING(Frontend, "MH4G online: content for build {} refused: {}", build,
+                    JsonField(answer, "error"));
+        code = JsonField(answer, "error") == "no build" ? 3 : 2;
+    } else {
+        // Only the "parts" object: the answer also has top-level "limited" / "ta" (the rights).
+        std::string parts;
+        const auto at = answer.find("\"parts\"");
+        if (at != std::string::npos) {
+            const auto open = answer.find('{', at);
+            const auto close = answer.find('}', open);
+            if (close != std::string::npos) {
+                parts = answer.substr(open, close - open + 1);
+            }
+        }
+        static constexpr const char* kNames[3] = {"base", "limited", "ta"};
+        for (int i = 0; i < 3; i++) {
+            got[i] = parts.empty() ? std::vector<u8>{} : Base64(JsonField(parts, kNames[i]));
+        }
+        LOG_INFO(Frontend, "MH4G online: content for build {}: base {} limited {} ta {} bytes",
+                 build, got[0].size(), got[1].size(), got[2].size());
+    }
+    std::scoped_lock lock{g_content_mutex};
+    if (generation != g_generation.load() || g_content_busy != build) {
+        return;
+    }
+    g_content_busy.clear();
+    g_content_build = build;
+    g_content_code = code;
+    for (int i = 0; i < 3; i++) {
+        g_content_parts[i] = std::move(got[i]);
+    }
+}
+
+} // Anonymous namespace
+
 int GetContent(const std::string& build, int part, std::vector<u8>& out) {
     out.clear();
     if (part < 0 || part > 2) {
@@ -369,40 +423,14 @@ int GetContent(const std::string& build, int part, std::vector<u8>& out) {
     }
     std::scoped_lock lock{g_content_mutex};
     if (g_content_build != build) {
-        const std::string nonce = NewNonce();
-        const std::string request =
-            fmt::format(R"({{"op":"content","key":"{}","build":"{}","nonce":"{}"}})", InstallKey(),
-                        build, nonce);
-        std::string error;
-        const std::string answer = Call(request, error, 4 * 1024 * 1024);
-        if (answer.empty()) {
-            LOG_WARNING(Frontend, "MH4G online: content for build {} failed: {}", build, error);
-            return 4;
+        if (g_content_busy != build) {
+            g_content_busy = build;
+            std::thread(FetchContent, build, g_generation.load()).detach();
         }
-        if (JsonField(answer, "ok") != "true" || JsonField(answer, "nonce") != nonce) {
-            LOG_WARNING(Frontend, "MH4G online: content for build {} refused: {}", build,
-                        JsonField(answer, "error"));
-            return JsonField(answer, "error") == "no build" ? 3 : 2;
-        }
-        // Only the "parts" object: the answer also has top-level "limited" / "ta" (the rights).
-        std::string parts;
-        const auto at = answer.find("\"parts\"");
-        if (at != std::string::npos) {
-            const auto open = answer.find('{', at);
-            const auto close = answer.find('}', open);
-            if (close != std::string::npos) {
-                parts = answer.substr(open, close - open + 1);
-            }
-        }
-        static constexpr const char* kNames[3] = {"base", "limited", "ta"};
-        for (int i = 0; i < 3; i++) {
-            g_content_parts[i] =
-                parts.empty() ? std::vector<u8>{} : Base64(JsonField(parts, kNames[i]));
-        }
-        g_content_build = build;
-        LOG_INFO(Frontend, "MH4G online: content for build {}: base {} limited {} ta {} bytes",
-                 build, g_content_parts[0].size(), g_content_parts[1].size(),
-                 g_content_parts[2].size());
+        return 1; // ask again later
+    }
+    if (g_content_code != 0) {
+        return g_content_code;
     }
     if (g_content_parts[part].empty()) {
         return 3;
@@ -426,6 +454,8 @@ void Reset() {
     {
         std::scoped_lock lock{g_content_mutex};
         g_content_build.clear();
+        g_content_busy.clear();
+        g_content_code = 0;
         for (auto& part : g_content_parts) {
             part.clear();
             part.shrink_to_fit();
