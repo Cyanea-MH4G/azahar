@@ -21,6 +21,8 @@
 // DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+#include <algorithm>
+#include <cstring>
 #include <boost/serialization/weak_ptr.hpp>
 #include <fmt/format.h>
 #include "common/archives.h"
@@ -63,6 +65,7 @@ PLG_LDR::PLG_LDR(Core::System& system_) : ServiceFramework{"plg:ldr", 4}, system
         {0x00F0, &PLG_LDR::Mh4gGetContent, "Mh4gGetContent"},
         {0x00F1, &PLG_LDR::Mh4gGetRights, "Mh4gGetRights"},
         {0x00F2, &PLG_LDR::Mh4gBlit, "Mh4gBlit"},
+        {0x00F3, &PLG_LDR::Mh4gGetName, "Mh4gGetName"},
         // clang-format on
     };
     RegisterHandlers(functions);
@@ -370,6 +373,22 @@ void PLG_LDR::Mh4gBlit(Kernel::HLERequestContext& ctx) {
     }
     memory.CopyBlock(*process, dst, src, size);
     rb.Push<u32>(0);
+}
+
+// MH4G: the name registered at the Ver3.0 server (UTF-8, at most 20 bytes in five words, then its
+// length; 0 = none or not yet). The plugin writes it as the hunter's name.
+void PLG_LDR::Mh4gGetName(Kernel::HLERequestContext& ctx) {
+    IPC::RequestParser rp(ctx);
+    const std::string name = Mh4gOnline::RegisteredName();
+    u32 words[5] = {};
+    const std::size_t size = std::min<std::size_t>(name.size(), sizeof(words));
+    std::memcpy(words, name.data(), size);
+    IPC::RequestBuilder rb = rp.MakeBuilder(7, 0);
+    rb.Push(ResultSuccess);
+    rb.Push(static_cast<u32>(size));
+    for (const u32 word : words) {
+        rb.Push(word);
+    }
 }
 
 std::shared_ptr<PLG_LDR> GetService(Core::System& system) {

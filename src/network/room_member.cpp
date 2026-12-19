@@ -536,10 +536,33 @@ RoomInformation RoomMember::GetRoomInformation() const {
     return room_member_impl->room_information;
 }
 
-void RoomMember::Join(const std::string& nick, const std::string& console_id_hash,
+namespace {
+std::mutex g_join_override_mutex;
+RoomMember::JoinOverride g_join_override;
+} // namespace
+
+void RoomMember::SetJoinOverride(JoinOverride override_function) {
+    std::scoped_lock lock{g_join_override_mutex};
+    g_join_override = std::move(override_function);
+}
+
+void RoomMember::Join(const std::string& nick_in, const std::string& console_id_hash,
                       const char* server_addr, u16 server_port, u16 client_port,
-                      const MacAddress& preferred_mac, const std::string& password,
+                      const MacAddress& preferred_mac, const std::string& password_in,
                       const std::string& token) {
+    // MH4G Ver3.0: the registered name and the room's password, if this is the Ver3.0 room
+    std::string nick = nick_in;
+    std::string password = password_in;
+    {
+        JoinOverride override_function;
+        {
+            std::scoped_lock lock{g_join_override_mutex};
+            override_function = g_join_override;
+        }
+        if (override_function) {
+            override_function(server_addr ? server_addr : "", server_port, nick, password);
+        }
+    }
     // If the member is connected, kill the connection first
     if (room_member_impl->loop_thread && room_member_impl->loop_thread->joinable()) {
         Leave();

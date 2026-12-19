@@ -131,6 +131,7 @@ private:
     void Mh4gGetContent(Kernel::HLERequestContext& ctx);
     void Mh4gGetRights(Kernel::HLERequestContext& ctx);
     void Mh4gBlit(Kernel::HLERequestContext& ctx);
+    void Mh4gGetName(Kernel::HLERequestContext& ctx);
 
     template <class Archive>
     void serialize(Archive& ar, const unsigned int);

@@ -29,13 +29,17 @@ enum class State {
 
 struct Status {
     State state = State::Idle;
-    int number = 0;       ///< application number (Pending)
-    bool limited = false; ///< supporter content
-    bool ta = false;      ///< TA content
-    bool menu = false;    ///< the Plugin Menu (libctrpf) may be opened
-    s64 valid_until = 0;  ///< unix time, 24 hours after the answer
-    std::string name;     ///< the name the server has for this install
-    std::string error;    ///< why Offline
+    int number = 0;        ///< application number (Pending)
+    bool limited = false;  ///< supporter content
+    bool ta = false;       ///< TA content
+    bool menu = false;     ///< the Plugin Menu (libctrpf) may be opened
+    s64 valid_until = 0;   ///< unix time, 24 hours after the answer
+    std::string name;      ///< the name the server has for this install
+    std::string error;     ///< why Offline
+    std::string base;      ///< the name registered at the server ("" = none): the hunter's name
+    std::string room_host; ///< the Ver3.0 room ("" = not told): joins to it use `name` and
+    int room_port = 0;     ///< `room_password`
+    std::string room_password;
 };
 
 /// Starts (or restarts) the check in a background thread. `username` is the console's user name.
@@ -44,6 +48,10 @@ void Start(const std::string& username);
 /// Android: the device's id (Settings.Secure.ANDROID_ID), given by the app before the game starts.
 /// Other systems read their id themselves.
 void SetMachineId(const std::string& id);
+
+/// The name registered at the server for this install ("" = none, or the check has not finished).
+/// The plugin writes it as the hunter's name.
+std::string RegisteredName();
 
 /// Forgets the last answer (when the game is stopped).
 void Reset();

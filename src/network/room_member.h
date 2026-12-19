@@ -161,6 +161,13 @@ public:
      * A console ID hash is passed in to check console ID conflicts.
      * This may fail if the username or console ID is already taken.
      */
+    /// MH4G Ver3.0: the core may replace the nickname and the password of a join (the Ver3.0 server
+    /// registers the names and hands the room's password to approved installs). Called at the start
+    /// of Join, on the joining thread; it may wait a few seconds for the server's answer.
+    using JoinOverride = std::function<void(const std::string& host, u16 port,
+                                            std::string& nickname, std::string& password)>;
+    static void SetJoinOverride(JoinOverride override_function);
+
     void Join(const std::string& nickname, const std::string& console_id_hash,
               const char* server_addr = "127.0.0.1", u16 server_port = DefaultRoomPort,
               u16 client_port = 0, const MacAddress& preferred_mac = NoPreferredMac,

@@ -20,6 +20,7 @@
 #include "common/file_util.h"
 #include "common/logging/log.h"
 #include "core/mh4g_online.h"
+#include "network/room_member.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -264,6 +265,10 @@ bool ReadAnswer(const std::string& answer, const std::string& nonce, Status& sta
     status.menu = JsonField(answer, "menu") == "true";
     status.valid_until = std::atoll(JsonField(answer, "valid_until").c_str());
     status.name = JsonField(answer, "name");
+    status.base = JsonField(answer, "base");
+    status.room_host = JsonField(answer, "room_host");
+    status.room_port = std::atoi(JsonField(answer, "room_port").c_str());
+    status.room_password = JsonField(answer, "room_pw");
     status.error = status.state == State::Offline ? "unknown status" : "";
     return true;
 }
@@ -486,7 +491,35 @@ int GetContent(const std::string& build, int part, const std::string& plugin_pat
     return 0;
 }
 
+/// Joins to the Ver3.0 room use the registered name and the room's password (the server hands both
+/// to approved installs). Called on the joining thread: waits (at most 10 s) while the check at
+/// boot is still running, since the frontends join their last room right at boot.
+static void JoinOverride(const std::string& host, u16 port, std::string& nickname,
+                         std::string& password) {
+    for (int i = 0; i < 100 && Get().state == State::Connecting; i++) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    const Status status = Get();
+    if (status.state != State::Approved || status.room_host.empty() || status.room_host != host ||
+        status.room_port != port) {
+        return;
+    }
+    if (!status.base.empty()) {
+        nickname = status.name;
+    }
+    if (!status.room_password.empty()) {
+        password = status.room_password;
+    }
+    LOG_INFO(Frontend, "MH4G online: joining the Ver3.0 room as {}", nickname);
+}
+
+std::string RegisteredName() {
+    const Status status = Get();
+    return status.state == State::Approved ? status.base : std::string();
+}
+
 void Start(const std::string& username) {
+    Network::RoomMember::SetJoinOverride(JoinOverride);
     const u32 generation = ++g_generation;
     {
         std::scoped_lock lock{g_mutex};
