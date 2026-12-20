@@ -20,6 +20,7 @@
 #include "common/file_util.h"
 #include "common/logging/log.h"
 #include "core/mh4g_online.h"
+#include "network/network.h"
 #include "network/room_member.h"
 
 #ifdef _WIN32
@@ -511,6 +512,58 @@ static void JoinOverride(const std::string& host, u16 port, std::string& nicknam
         password = status.room_password;
     }
     LOG_INFO(Frontend, "MH4G online: joining the Ver3.0 room as {}", nickname);
+}
+
+namespace {
+std::mutex g_room_mutex;
+std::string g_room_target;         // "host:port" checked last
+std::atomic<u32> g_room_check{0};  // generation of the check
+std::atomic<int> g_room_public{0}; // answer for g_room_target
+
+void CheckRoom(std::string host, u16 port, u32 check) {
+    std::string error;
+    std::string answer;
+    const std::string nonce = NewNonce();
+    const std::string request =
+        fmt::format(R"({{"op":"room","key":"{}","host":"{}","port":{},"nonce":"{}"}})",
+                    InstallKey(), JsonEscape(host), port, nonce);
+    for (int attempt = 0; attempt < 3 && answer.empty(); attempt++) {
+        if (attempt > 0) {
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+        }
+        if (check != g_room_check.load()) {
+            return;
+        }
+        answer = Call(request, error);
+    }
+    if (check != g_room_check.load()) {
+        return;
+    }
+    const bool usable =
+        !answer.empty() && JsonField(answer, "ok") == "true" && JsonField(answer, "nonce") == nonce;
+    const bool is_public = usable && JsonField(answer, "public") == "true";
+    g_room_public = is_public ? 1 : 0;
+    LOG_INFO(Frontend, "MH4G online: room {}:{} public={} ({})", host, port, is_public,
+             usable ? "lobby " + JsonField(answer, "lobby") : (answer.empty() ? error : "refused"));
+}
+} // namespace
+
+int RoomPublic() {
+    const auto member = Network::GetRoomMember().lock();
+    if (!member || !member->IsConnected()) {
+        return 0;
+    }
+    const auto [host, port] = Network::RoomMember::LastJoinTarget();
+    const std::string target = fmt::format("{}:{}", host, port);
+    {
+        std::scoped_lock lock{g_room_mutex};
+        if (target != g_room_target) {
+            g_room_target = target;
+            g_room_public = 0;
+            std::thread(CheckRoom, host, port, ++g_room_check).detach();
+        }
+    }
+    return g_room_public.load();
 }
 
 std::string RegisteredName() {

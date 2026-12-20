@@ -7,6 +7,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include <boost/serialization/vector.hpp>
 #include "common/common_types.h"
@@ -167,6 +168,10 @@ public:
     using JoinOverride = std::function<void(const std::string& host, u16 port,
                                             std::string& nickname, std::string& password)>;
     static void SetJoinOverride(JoinOverride override_function);
+
+    /// MH4G Ver3.0: the address and port of the last Join ("" and 0 before any). The core asks the
+    /// Ver3.0 server whether that room is in the public lobby.
+    static std::pair<std::string, u16> LastJoinTarget();
 
     void Join(const std::string& nickname, const std::string& console_id_hash,
               const char* server_addr = "127.0.0.1", u16 server_port = DefaultRoomPort,

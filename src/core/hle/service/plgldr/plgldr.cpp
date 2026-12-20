@@ -66,6 +66,7 @@ PLG_LDR::PLG_LDR(Core::System& system_) : ServiceFramework{"plg:ldr", 4}, system
         {0x00F1, &PLG_LDR::Mh4gGetRights, "Mh4gGetRights"},
         {0x00F2, &PLG_LDR::Mh4gBlit, "Mh4gBlit"},
         {0x00F3, &PLG_LDR::Mh4gGetName, "Mh4gGetName"},
+        {0x00F4, &PLG_LDR::Mh4gRoomPublic, "Mh4gRoomPublic"},
         // clang-format on
     };
     RegisterHandlers(functions);
@@ -389,6 +390,14 @@ void PLG_LDR::Mh4gGetName(Kernel::HLERequestContext& ctx) {
     for (const u32 word : words) {
         rb.Push(word);
     }
+}
+
+/// MH4G Ver3.0 (online build): 1 while in a room of the public lobby (the plugin turns Ver3.0 off).
+void PLG_LDR::Mh4gRoomPublic(Kernel::HLERequestContext& ctx) {
+    IPC::RequestParser rp(ctx);
+    IPC::RequestBuilder rb = rp.MakeBuilder(2, 0);
+    rb.Push(ResultSuccess);
+    rb.Push(static_cast<u32>(Mh4gOnline::RoomPublic()));
 }
 
 std::shared_ptr<PLG_LDR> GetService(Core::System& system) {

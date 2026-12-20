@@ -546,6 +546,16 @@ void RoomMember::SetJoinOverride(JoinOverride override_function) {
     g_join_override = std::move(override_function);
 }
 
+namespace {
+std::string g_last_join_host;
+u16 g_last_join_port = 0;
+} // namespace
+
+std::pair<std::string, u16> RoomMember::LastJoinTarget() {
+    std::scoped_lock lock{g_join_override_mutex};
+    return {g_last_join_host, g_last_join_port};
+}
+
 void RoomMember::Join(const std::string& nick_in, const std::string& console_id_hash,
                       const char* server_addr, u16 server_port, u16 client_port,
                       const MacAddress& preferred_mac, const std::string& password_in,
@@ -558,6 +568,8 @@ void RoomMember::Join(const std::string& nick_in, const std::string& console_id_
         {
             std::scoped_lock lock{g_join_override_mutex};
             override_function = g_join_override;
+            g_last_join_host = server_addr ? server_addr : "";
+            g_last_join_port = server_port;
         }
         if (override_function) {
             override_function(server_addr ? server_addr : "", server_port, nick, password);
