@@ -496,6 +496,7 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
     std::string error;
     const std::string answer = Call(request, error, 4 * 1024 * 1024);
     int code = 0;
+    bool refused_update = false; // the server wants a newer plugin first
     std::vector<u8> got[4];
     if (answer.empty()) {
         LOG_WARNING(Frontend, "MH4G online: content for build {} failed: {}", build, error);
@@ -505,6 +506,7 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
                     JsonField(answer, "error"));
         const std::string why = JsonField(answer, "error");
         code = why == "no build" ? 3 : why == "bad shell" ? 6 : 2;
+        refused_update = why == "update";
     } else {
         // Only the "parts" object: the answer also has top-level "limited" / "ta" (the rights).
         std::string parts;
@@ -549,7 +551,9 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
             }
         }
     }
-    if (code == 0) {
+    // The server refuses the content to an outdated plugin ("update"): the new plugin is fetched
+    // all the same, and the game gets its content after a restart.
+    if (code == 0 || refused_update) {
         UpdatePlugin(plugin_path, shell);
     }
 }
