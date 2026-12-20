@@ -3893,28 +3893,28 @@ void GMainWindow::UpdateStatusBar() {
         case Mh4gOnline::State::Idle:
             break;
         case Mh4gOnline::State::Connecting:
-            text = QStringLiteral("Ver3.0: 接続中");
+            text = QStringLiteral("MH4G: 接続中");
             break;
         case Mh4gOnline::State::Pending:
-            text = QStringLiteral("Ver3.0: 申請中 # %1").arg(online.number);
+            text = QStringLiteral("MH4G: 申請中 # %1").arg(online.number);
             break;
         case Mh4gOnline::State::Approved:
-            text = QStringLiteral("Ver3.0");
+            text = QStringLiteral("MH4G: Authorized");
             break;
         case Mh4gOnline::State::Rejected:
-            text = QStringLiteral("Ver3.0: 却下 # %1").arg(online.number);
+            text = QStringLiteral("MH4G: 却下 # %1").arg(online.number);
             break;
         case Mh4gOnline::State::Disabled:
-            text = QStringLiteral("Ver3.0: 無効");
+            text = QStringLiteral("MH4G: 無効");
             break;
         case Mh4gOnline::State::Busy:
-            text = QStringLiteral("Ver3.0: 別の場所で使用中です");
+            text = QStringLiteral("MH4G: 別の場所で使用中です");
             break;
         case Mh4gOnline::State::Offline:
             // The server answered but refused (the reason it gave), or it could not be reached
             text = online.error == "refused: too many applies"
-                       ? QStringLiteral("Ver3.0: 今日の申請が多すぎます(明日もう一度)")
-                       : QStringLiteral("Ver3.0: サーバーに接続できません");
+                       ? QStringLiteral("MH4G: 今日の申請が多すぎます(明日もう一度)")
+                       : QStringLiteral("MH4G: サーバーに接続できません");
             break;
         }
         mh4g_online_label->setText(text);

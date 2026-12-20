@@ -112,18 +112,18 @@ class EmulationFragment :
             if (state != mh4gLastState) {
                 mh4gLastState = state
                 val text = when (state) {
-                    3 -> "Ver3.0"
+                    3 -> "MH4G: Authorized"
 
-                    4 -> "Ver3.0: 却下 # $number"
+                    4 -> "MH4G: 却下 # $number"
 
-                    5 -> "Ver3.0: 無効"
+                    5 -> "MH4G: 無効"
 
-                    6 -> "Ver3.0: 別の場所で使用中です"
+                    6 -> "MH4G: 別の場所で使用中です"
 
                     7 -> if (error == "refused: too many applies") {
-                        "Ver3.0: 今日の申請が多すぎます(明日もう一度)"
+                        "MH4G: 今日の申請が多すぎます(明日もう一度)"
                     } else {
-                        "Ver3.0: サーバーに接続できません"
+                        "MH4G: サーバーに接続できません"
                     }
 
                     else -> null
