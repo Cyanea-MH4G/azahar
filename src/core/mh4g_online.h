@@ -54,7 +54,8 @@ void SetMachineId(const std::string& id);
 std::string RegisteredName();
 
 /// 1 while this install is in a room of the public lobby (Azahar's list of public rooms; the Ver3.0
-/// server checks the address of the room), else 0. The plugin turns Ver3.0 off there. The first
+/// server checks the address of the room), 2 while it is in the Ver3.0 room (the plugin turns Ver3.0
+/// on once), else 0. The plugin turns Ver3.0 off there. The first
 /// call after a join starts the check (the answer comes a moment later).
 int RoomPublic();
 

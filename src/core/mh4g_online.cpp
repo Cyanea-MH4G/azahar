@@ -542,8 +542,9 @@ void CheckRoom(std::string host, u16 port, u32 check) {
     const bool usable =
         !answer.empty() && JsonField(answer, "ok") == "true" && JsonField(answer, "nonce") == nonce;
     const bool is_public = usable && JsonField(answer, "public") == "true";
-    g_room_public = is_public ? 1 : 0;
-    LOG_INFO(Frontend, "MH4G online: room {}:{} public={} ({})", host, port, is_public,
+    const bool is_ours = usable && JsonField(answer, "ours") == "true";
+    g_room_public = is_public ? 1 : is_ours ? 2 : 0;
+    LOG_INFO(Frontend, "MH4G online: room {}:{} public={} ver3={} ({})", host, port, is_public, is_ours,
              usable ? "lobby " + JsonField(answer, "lobby") : (answer.empty() ? error : "refused"));
 }
 } // namespace
