@@ -386,7 +386,6 @@ private:
     QLabel* artic_traffic_label = nullptr;
     QLabel* mh4g_online_label = nullptr;
     int mh4g_online_number_shown = 0;
-    bool mh4g_update_shown = false; // the "plugin updated, restart the game" window was shown
     QLabel* emu_speed_label = nullptr;
     QLabel* game_fps_label = nullptr;
     QLabel* emu_frametime_label = nullptr;

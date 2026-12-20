@@ -96,7 +96,6 @@ class EmulationFragment :
     private var mh4gUpdater: Runnable? = null
     private var mh4gLastState = -1
     private var mh4gNumberShown = 0
-    private var mh4gUpdateShown = false
 
     private fun startMh4gStatus() {
         if (mh4gUpdater != null) return
@@ -110,19 +109,6 @@ class EmulationFragment :
             val number = parts.getOrNull(1)?.toIntOrNull() ?: 0
             val name = parts.getOrNull(2) ?: ""
             val error = parts.getOrNull(3) ?: ""
-            val updated = parts.getOrNull(4) == "1"
-            // The plugin was updated: it is used from the next start of the game (shown once)
-            if (updated && !mh4gUpdateShown) {
-                mh4gUpdateShown = true
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("MH4G")
-                    .setMessage(
-                        "MH4G のプラグイン(3gx)を新しい版に更新しました。\n" +
-                            "ゲームを再起動すると、新しい版で動きます。"
-                    )
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-            }
             if (state != mh4gLastState) {
                 mh4gLastState = state
                 val text = when (state) {
