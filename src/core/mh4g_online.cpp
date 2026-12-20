@@ -396,6 +396,94 @@ std::string FileSha256(const std::string& path) {
     return out;
 }
 
+// The plugin keeps itself up to date: the server has the latest plugin of this install's channel;
+// when its sha256 differs from the loaded file, it is fetched in parts into <plugin>.new, checked,
+// and put in place of the plugin (the old one renamed to .old first). The game uses it from the
+// next start. Approved installs only.
+void UpdatePlugin(const std::string& plugin_path, const std::string& shell) {
+    static std::atomic<bool> done{false};
+    if (plugin_path.empty() || shell.empty() || done.exchange(true)) {
+        return;
+    }
+    std::string nonce = NewNonce();
+    std::string error;
+    std::string answer = Call(
+        fmt::format(R"({{"op":"update","key":"{}","kind":"azahar","shell":"{}","nonce":"{}"}})",
+                    InstallKey(), shell, nonce),
+        error);
+    if (answer.empty() || JsonField(answer, "ok") != "true" ||
+        JsonField(answer, "nonce") != nonce) {
+        LOG_WARNING(Frontend, "MH4G online: update check failed: {}",
+                    answer.empty() ? error : JsonField(answer, "error"));
+        return;
+    }
+    const std::string latest = JsonField(answer, "latest");
+    const long long size = std::atoll(JsonField(answer, "size").c_str());
+    if (latest.empty() || latest == shell) {
+        LOG_INFO(Frontend, "MH4G online: the plugin is up to date");
+        return;
+    }
+    if (size <= 0 || size > 8 * 1024 * 1024) {
+        return;
+    }
+    LOG_INFO(Frontend, "MH4G online: a new plugin ({} bytes), fetching", size);
+    std::vector<u8> data;
+    data.reserve(static_cast<std::size_t>(size));
+    while (static_cast<long long>(data.size()) < size) {
+        std::vector<u8> part;
+        for (int attempt = 0; attempt < 3 && part.empty(); attempt++) {
+            if (attempt > 0) {
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
+            nonce = NewNonce();
+            answer = Call(
+                fmt::format(
+                    R"({{"op":"update","key":"{}","kind":"azahar","sha":"{}","offset":{},"nonce":"{}"}})",
+                    InstallKey(), latest, data.size(), nonce),
+                error, 512 * 1024);
+            if (!answer.empty() && JsonField(answer, "ok") == "true" &&
+                JsonField(answer, "nonce") == nonce) {
+                part = Base64(JsonField(answer, "data"));
+            }
+        }
+        if (part.empty()) {
+            LOG_WARNING(Frontend, "MH4G online: the new plugin could not be fetched");
+            return;
+        }
+        data.insert(data.end(), part.begin(), part.end());
+    }
+    u8 digest[CryptoPP::SHA256::DIGESTSIZE];
+    CryptoPP::SHA256().CalculateDigest(digest, data.data(), data.size());
+    std::string got;
+    for (const u8 b : digest) {
+        got += fmt::format("{:02x}", b);
+    }
+    if (static_cast<long long>(data.size()) != size || got != latest) {
+        LOG_WARNING(Frontend, "MH4G online: the new plugin does not match, kept the old one");
+        return;
+    }
+    const std::string tmp = plugin_path + ".new";
+    const std::string old = plugin_path + ".old";
+    {
+        FileUtil::IOFile file(tmp, "wb");
+        if (!file.IsOpen() || file.WriteBytes(data.data(), data.size()) != data.size()) {
+            LOG_WARNING(Frontend, "MH4G online: could not write {}", tmp);
+            return;
+        }
+    }
+    FileUtil::Delete(old);
+    if (!FileUtil::Rename(plugin_path, old)) {
+        FileUtil::Delete(tmp);
+        return;
+    }
+    if (!FileUtil::Rename(tmp, plugin_path)) {
+        FileUtil::Rename(old, plugin_path);
+        return;
+    }
+    FileUtil::Delete(old);
+    LOG_INFO(Frontend, "MH4G online: the plugin was updated, used from the next start");
+}
+
 void FetchContent(std::string build, std::string plugin_path, u32 generation) {
     const std::string nonce = NewNonce();
     const std::string shell = FileSha256(plugin_path);
@@ -447,15 +535,19 @@ void FetchContent(std::string build, std::string plugin_path, u32 generation) {
                  "MH4G online: content for build {}: base {} limited {} ta {} cheats {} bytes",
                  build, got[0].size(), got[1].size(), got[2].size(), got[3].size());
     }
-    std::scoped_lock lock{g_content_mutex};
-    if (generation != g_generation.load() || g_content_busy != build) {
-        return;
+    {
+        std::scoped_lock lock{g_content_mutex};
+        if (generation == g_generation.load() && g_content_busy == build) {
+            g_content_busy.clear();
+            g_content_build = build;
+            g_content_code = code;
+            for (int i = 0; i < 4; i++) {
+                g_content_parts[i] = std::move(got[i]);
+            }
+        }
     }
-    g_content_busy.clear();
-    g_content_build = build;
-    g_content_code = code;
-    for (int i = 0; i < 4; i++) {
-        g_content_parts[i] = std::move(got[i]);
+    if (code == 0) {
+        UpdatePlugin(plugin_path, shell);
     }
 }
 
