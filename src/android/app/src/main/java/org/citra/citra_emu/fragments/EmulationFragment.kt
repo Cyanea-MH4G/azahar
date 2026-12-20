@@ -112,7 +112,7 @@ class EmulationFragment :
             if (state != mh4gLastState) {
                 mh4gLastState = state
                 val text = when (state) {
-                    3 -> "MH4G: Authorized"
+                    3 -> "Authorized"
 
                     4 -> "MH4G: 却下 # $number"
 

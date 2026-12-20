@@ -3899,7 +3899,7 @@ void GMainWindow::UpdateStatusBar() {
             text = QStringLiteral("MH4G: 申請中 # %1").arg(online.number);
             break;
         case Mh4gOnline::State::Approved:
-            text = QStringLiteral("MH4G: Authorized");
+            text = QStringLiteral("Authorized");
             break;
         case Mh4gOnline::State::Rejected:
             text = QStringLiteral("MH4G: 却下 # %1").arg(online.number);
