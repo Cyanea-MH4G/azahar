@@ -1700,17 +1700,20 @@ void GMainWindow::BootGame(const QString& filename) {
     emit EmulationStarting(emu_thread.get());
     emu_thread->start();
 
-    // Join the last room once if auto-connect is on (no popups, no retry)
-    multiplayer_state->AutoConnectLastRoom();
-
     // MH4G Ver3.0 (online build): ask the Ver3.0 server about this install. The first contact
     // files an application; the answer carries the number shown to the player.
+    // Started before the auto-connect below: the join to the Ver3.0 room waits for this answer
+    // (registered name and the room's password). Started after it, the join ran first and kept
+    // the console username.
     mh4g_online_number_shown = 0;
     if (game_title_id == Mh4gOnline::kTitleId) {
         Mh4gOnline::Start(Service::CFG::GetUsername(system));
     } else {
         Mh4gOnline::Reset();
     }
+
+    // Join the last room once if auto-connect is on (no popups, no retry)
+    multiplayer_state->AutoConnectLastRoom();
 
     connect(render_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
     connect(render_window, &GRenderWindow::MouseActivity, this, &GMainWindow::OnMouseActivity);
