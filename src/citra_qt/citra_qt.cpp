@@ -3917,6 +3917,23 @@ void GMainWindow::UpdateStatusBar() {
                        : QStringLiteral("MH4G: サーバーに接続できません");
             break;
         }
+        // The plugin was updated (it is used from the next start of the game): said in the status
+        // bar for as long as Azahar runs, and once in a window that does not stop the game (the
+        // status bar is hidden in fullscreen).
+        if (Mh4gOnline::PluginUpdated()) {
+            text += QStringLiteral(" / MH4G を更新しました: ゲームを再起動してください");
+            if (!mh4g_update_shown) {
+                mh4g_update_shown = true;
+                auto* box = new QMessageBox(
+                    QMessageBox::Information, QStringLiteral("MH4G"),
+                    QStringLiteral("MH4G のプラグイン(3gx)を新しい版に更新しました。\n"
+                                   "ゲームを再起動すると、新しい版で動きます。"),
+                    QMessageBox::Ok, this);
+                box->setAttribute(Qt::WA_DeleteOnClose);
+                box->setModal(false);
+                box->show();
+            }
+        }
         mh4g_online_label->setText(text);
         mh4g_online_label->setVisible(!text.isEmpty());
         // The status bar is hidden in fullscreen, so the number is also shown once in a window

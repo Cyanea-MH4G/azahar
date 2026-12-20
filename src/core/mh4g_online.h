@@ -64,6 +64,10 @@ void Reset();
 
 Status Get();
 
+/// True once this run of Azahar has put a newer plugin in place (UpdatePlugin): the game uses it
+/// from its next start, so the frontends ask the player to restart the game.
+bool PluginUpdated();
+
 /// The content a plugin of the given build may use: part 0 = base, 1 = limited, 2 = TA (machine
 /// code), 3 = its cheats (ActionReplay text, only what the rights allow). Asks the server once per
 /// build (blocking) and keeps the answer in memory only. 0 = `out` is filled, 1 = the check has not

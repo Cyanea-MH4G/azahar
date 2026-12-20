@@ -1044,13 +1044,14 @@ void Java_org_citra_citra_1emu_NativeLibrary_setMh4gMachineId(JNIEnv* env,
     Mh4gOnline::SetMachineId(GetJString(env, j_id));
 }
 
-/// MH4G Ver3.0 (online build): "state<TAB>number<TAB>name<TAB>error". state: 0 idle, 1 connecting,
-/// 2 pending, 3 approved, 4 rejected, 5 disabled, 6 busy, 7 offline.
+/// MH4G Ver3.0 (online build): "state<TAB>number<TAB>name<TAB>error<TAB>updated". state: 0 idle, 1
+/// connecting, 2 pending, 3 approved, 4 rejected, 5 disabled, 6 busy, 7 offline.
 jstring Java_org_citra_citra_1emu_NativeLibrary_getMh4gStatus(JNIEnv* env,
                                                               [[maybe_unused]] jobject obj) {
     const Mh4gOnline::Status status = Mh4gOnline::Get();
-    return ToJString(env, fmt::format("{}\t{}\t{}\t{}", static_cast<int>(status.state),
-                                      status.number, status.name, status.error));
+    return ToJString(env, fmt::format("{}\t{}\t{}\t{}\t{}", static_cast<int>(status.state),
+                                      status.number, status.name, status.error,
+                                      Mh4gOnline::PluginUpdated() ? 1 : 0));
 }
 
 jdoubleArray Java_org_citra_citra_1emu_NativeLibrary_getPerfStats(JNIEnv* env,

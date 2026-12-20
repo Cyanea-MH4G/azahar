@@ -400,6 +400,8 @@ std::string FileSha256(const std::string& path) {
 // when its sha256 differs from the loaded file, it is fetched in parts into <plugin>.new, checked,
 // and put in place of the plugin (the old one renamed to .old first). The game uses it from the
 // next start. Approved installs only.
+std::atomic<bool> g_plugin_updated{false};
+
 void UpdatePlugin(const std::string& plugin_path, const std::string& shell) {
     static std::atomic<bool> done{false};
     if (plugin_path.empty() || shell.empty() || done.exchange(true)) {
@@ -481,6 +483,7 @@ void UpdatePlugin(const std::string& plugin_path, const std::string& shell) {
         return;
     }
     FileUtil::Delete(old);
+    g_plugin_updated = true;
     LOG_INFO(Frontend, "MH4G online: the plugin was updated, used from the next start");
 }
 
@@ -706,6 +709,10 @@ void Reset() {
     }
     std::scoped_lock lock{g_mutex};
     g_status = {};
+}
+
+bool PluginUpdated() {
+    return g_plugin_updated.load();
 }
 
 Status Get() {
