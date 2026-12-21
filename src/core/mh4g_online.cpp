@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -291,6 +292,86 @@ void Publish(const Status& status, u32 generation) {
     }
 }
 
+/// Sends the new part of the plugin's log files to the server (only an approved install is
+/// accepted). The plugin writes them on the emulated SD card; the 3DS plugin sends the same files
+/// itself. What was sent is remembered per file in the config folder, so each line goes once; a
+/// file that got shorter (the plugin moved it to log/old) is sent from its start.
+void SendLogs(const std::string& key, u32 generation) {
+    static const char* const kFiles[] = {"mh4g_game_log.txt", "mh4g_stats.txt", "mh4g_battle_log.txt",
+                                         "mh4g_myset_log.txt"};
+    static const char* const kTags[] = {"game", "stats", "battle", "myset"};
+    constexpr std::size_t kCount = sizeof(kFiles) / sizeof(kFiles[0]);
+    constexpr std::size_t kChunk = 64 * 1024;
+    const std::string dir = FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir) +
+                            "luma/plugins/000400000011D700/log/";
+    const std::string sent_path =
+        FileUtil::GetUserPath(FileUtil::UserPath::ConfigDir) + "mh4g_log_sent.txt";
+    u64 sent[kCount] = {};
+    {
+        std::string text;
+        if (FileUtil::ReadFileToString(true, sent_path, text) > 0) {
+            std::size_t pos = 0;
+            for (std::size_t i = 0; i < kCount && pos < text.size(); i++) {
+                char* end = nullptr;
+                sent[i] = std::strtoull(text.c_str() + pos, &end, 10);
+                pos = static_cast<std::size_t>(end - text.c_str());
+            }
+        }
+    }
+    bool changed = false;
+    for (std::size_t i = 0; i < kCount; i++) {
+        if (generation != g_generation.load()) {
+            return;
+        }
+        FileUtil::IOFile file(dir + kFiles[i], "rb");
+        if (!file.IsOpen()) {
+            continue;
+        }
+        const u64 size = file.GetSize();
+        u64 from = sent[i] > size ? 0 : sent[i];
+        if (size - from > kChunk) {
+            from = size - kChunk;
+        }
+        if (from >= size) {
+            continue;
+        }
+        std::string data(static_cast<std::size_t>(size - from), '\0');
+        if (!file.Seek(static_cast<s64>(from), SEEK_SET) ||
+            file.ReadBytes(data.data(), data.size()) != data.size()) {
+            continue;
+        }
+        file.Close();
+        std::string packed;
+        try {
+            CryptoPP::StringSource source(
+                data, true,
+                new CryptoPP::ZlibCompressor(
+                    new CryptoPP::Base64Encoder(new CryptoPP::StringSink(packed), false)));
+        } catch (const CryptoPP::Exception&) {
+            continue;
+        }
+        std::string error;
+        const std::string answer = Call(
+            fmt::format(R"({{"op":"log","key":"{}","tag":"{}","data":"{}"}})", key, kTags[i], packed),
+            error);
+        if (!answer.empty() && JsonField(answer, "ok") == "true") {
+            sent[i] = size;
+            changed = true;
+        } else {
+            LOG_WARNING(Frontend, "MH4G online: log {} not sent: {}", kTags[i],
+                        answer.empty() ? error : answer);
+        }
+    }
+    if (changed) {
+        std::string text;
+        for (std::size_t i = 0; i < kCount; i++) {
+            text += fmt::format("{} ", sent[i]);
+        }
+        text += "\n";
+        FileUtil::WriteStringToFile(true, sent_path, text);
+    }
+}
+
 void Worker(std::string username, u32 generation) {
     Status status;
     status.state = State::Offline;
@@ -322,6 +403,9 @@ void Worker(std::string username, u32 generation) {
         status.error = answer.empty() ? error : "old answer";
     }
     Publish(status, generation);
+    if (status.state == State::Approved) {
+        SendLogs(key, generation);
+    }
 
     // Beats, for as long as this boot lasts. A beat that fails changes nothing (a short loss of
     // the line must not take the rights away); an answer always replaces the state.
@@ -346,6 +430,9 @@ void Worker(std::string username, u32 generation) {
                 Publish(next, generation);
             }
             status = next;
+        }
+        if (status.state == State::Approved) {
+            SendLogs(key, generation);
         }
     }
 }
