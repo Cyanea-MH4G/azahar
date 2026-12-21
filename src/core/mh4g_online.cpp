@@ -297,13 +297,13 @@ void Publish(const Status& status, u32 generation) {
 /// itself. What was sent is remembered per file in the config folder, so each line goes once; a
 /// file that got shorter (the plugin moved it to log/old) is sent from its start.
 void SendLogs(const std::string& key, u32 generation) {
-    static const char* const kFiles[] = {"mh4g_game_log.txt", "mh4g_stats.txt", "mh4g_battle_log.txt",
-                                         "mh4g_myset_log.txt"};
+    static const char* const kFiles[] = {"mh4g_game_log.txt", "mh4g_stats.txt",
+                                         "mh4g_battle_log.txt", "mh4g_myset_log.txt"};
     static const char* const kTags[] = {"game", "stats", "battle", "myset"};
     constexpr std::size_t kCount = sizeof(kFiles) / sizeof(kFiles[0]);
     constexpr std::size_t kChunk = 64 * 1024;
-    const std::string dir = FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir) +
-                            "luma/plugins/000400000011D700/log/";
+    const std::string dir =
+        FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir) + "luma/plugins/000400000011D700/log/";
     const std::string sent_path =
         FileUtil::GetUserPath(FileUtil::UserPath::ConfigDir) + "mh4g_log_sent.txt";
     u64 sent[kCount] = {};
@@ -343,17 +343,17 @@ void SendLogs(const std::string& key, u32 generation) {
         file.Close();
         std::string packed;
         try {
-            CryptoPP::StringSource source(
-                data, true,
-                new CryptoPP::ZlibCompressor(
-                    new CryptoPP::Base64Encoder(new CryptoPP::StringSink(packed), false)));
+            CryptoPP::StringSource source(data, true,
+                                          new CryptoPP::ZlibCompressor(new CryptoPP::Base64Encoder(
+                                              new CryptoPP::StringSink(packed), false)));
         } catch (const CryptoPP::Exception&) {
             continue;
         }
         std::string error;
-        const std::string answer = Call(
-            fmt::format(R"({{"op":"log","key":"{}","tag":"{}","data":"{}"}})", key, kTags[i], packed),
-            error);
+        const std::string answer =
+            Call(fmt::format(R"({{"op":"log","key":"{}","tag":"{}","data":"{}"}})", key, kTags[i],
+                             packed),
+                 error);
         if (!answer.empty() && JsonField(answer, "ok") == "true") {
             sent[i] = size;
             changed = true;
