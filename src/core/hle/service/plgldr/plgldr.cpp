@@ -22,7 +22,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
+#include <ctime>
 #include <boost/serialization/weak_ptr.hpp>
 #include <fmt/format.h>
 #include "common/archives.h"
@@ -67,6 +69,7 @@ PLG_LDR::PLG_LDR(Core::System& system_) : ServiceFramework{"plg:ldr", 4}, system
         {0x00F2, &PLG_LDR::Mh4gBlit, "Mh4gBlit"},
         {0x00F3, &PLG_LDR::Mh4gGetName, "Mh4gGetName"},
         {0x00F4, &PLG_LDR::Mh4gRoomPublic, "Mh4gRoomPublic"},
+        {0x00F5, &PLG_LDR::Mh4gGetTime, "Mh4gGetTime"},
         // clang-format on
     };
     RegisterHandlers(functions);
@@ -398,6 +401,25 @@ void PLG_LDR::Mh4gRoomPublic(Kernel::HLERequestContext& ctx) {
     IPC::RequestBuilder rb = rp.MakeBuilder(2, 0);
     rb.Push(ResultSuccess);
     rb.Push(static_cast<u32>(Mh4gOnline::RoomPublic()));
+}
+
+// MH4G: the clock of the host in local time, as decimal YYYYMMDD and HHMMSSmmm. The emulated clock
+// goes back with every save state, so the plugin's logs could not be matched to a recording.
+void PLG_LDR::Mh4gGetTime(Kernel::HLERequestContext& ctx) {
+    IPC::RequestParser rp(ctx);
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t seconds = std::chrono::system_clock::to_time_t(now);
+    const s64 ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+    const std::tm* tm = std::localtime(&seconds);
+    IPC::RequestBuilder rb = rp.MakeBuilder(3, 0);
+    rb.Push(ResultSuccess);
+    rb.Push(
+        tm ? static_cast<u32>((tm->tm_year + 1900) * 10000 + (tm->tm_mon + 1) * 100 + tm->tm_mday)
+           : 0U);
+    rb.Push(tm ? static_cast<u32>((tm->tm_hour * 10000 + tm->tm_min * 100 + tm->tm_sec) * 1000 +
+                                  ms % 1000)
+               : 0U);
 }
 
 std::shared_ptr<PLG_LDR> GetService(Core::System& system) {
