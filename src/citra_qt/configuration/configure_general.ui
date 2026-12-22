@@ -411,6 +411,33 @@
           </property>
          </widget>
         </item>
+        <item>
+         <layout class="QHBoxLayout" name="cpu_clock_rules_release_layout">
+          <item>
+           <widget class="QLabel" name="cpu_clock_rules_release_label">
+            <property name="text">
+             <string>Keep the lower clock for a buffer after a rule stops, before restoring the normal clock (smooths the stutter when it jumps back up, e.g. after sending an in-game chat)</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="cpu_clock_rules_release_frames_spinbox">
+            <property name="minimum">
+             <number>0</number>
+            </property>
+            <property name="maximum">
+             <number>600</number>
+            </property>
+            <property name="suffix">
+             <string> frames</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
        </layout>
       </widget>
      </item>

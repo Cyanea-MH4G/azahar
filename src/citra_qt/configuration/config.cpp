@@ -500,6 +500,7 @@ void QtConfig::ReadCoreValues() {
         ReadBasicSetting(Settings::values.turbo_vblank_rate);
         ReadBasicSetting(Settings::values.cpu_clock_rules_enabled);
         ReadBasicSetting(Settings::values.cpu_clock_rules);
+        ReadBasicSetting(Settings::values.cpu_clock_rules_release_frames);
         ReadBasicSetting(Settings::values.use_cpu_jit);
         ReadBasicSetting(Settings::values.use_fastinterp);
         ReadBasicSetting(Settings::values.delay_start_for_lle_modules);
@@ -1123,6 +1124,7 @@ void QtConfig::SaveCoreValues() {
         WriteBasicSetting(Settings::values.turbo_vblank_rate);
         WriteBasicSetting(Settings::values.cpu_clock_rules_enabled);
         WriteBasicSetting(Settings::values.cpu_clock_rules);
+        WriteBasicSetting(Settings::values.cpu_clock_rules_release_frames);
         WriteBasicSetting(Settings::values.use_cpu_jit);
         WriteBasicSetting(Settings::values.use_fastinterp);
         WriteBasicSetting(Settings::values.delay_start_for_lle_modules);

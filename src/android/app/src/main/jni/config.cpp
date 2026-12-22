@@ -198,6 +198,7 @@ void Config::ReadValues() {
     ReadSetting("Core", Settings::values.turbo_vblank_rate);
     ReadSetting("Core", Settings::values.cpu_clock_rules_enabled);
     ReadSetting("Core", Settings::values.cpu_clock_rules);
+    ReadSetting("Core", Settings::values.cpu_clock_rules_release_frames);
 
     // Renderer
     ReadSetting("Renderer", Settings::values.use_gles);

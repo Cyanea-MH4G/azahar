@@ -242,8 +242,18 @@ static void ApplyCpuClock(Core::System& system) {
             start = end + 1;
         }
     }
+    // Buffer before restoring the normal clock: after the last matching rule stops holding, keep
+    // its lower clock for a number of frames before raising it back, to smooth the stutter when the
+    // clock jumps up (e.g. right after sending an in-game chat message as the keyboard closes).
+    static s32 held_clock = 0;
+    static s32 hold_frames = 0;
     if (rule_min > 0) {
         clock = rule_min;
+        held_clock = rule_min;
+        hold_frames = Settings::values.cpu_clock_rules_release_frames.GetValue();
+    } else if (hold_frames > 0) {
+        --hold_frames;
+        clock = held_clock;
     }
     system.CoreTiming().UpdateClockSpeed(static_cast<u32>(clock));
 }

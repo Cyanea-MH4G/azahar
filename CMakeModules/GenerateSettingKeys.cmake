@@ -15,6 +15,7 @@ foreach(KEY IN ITEMS
     "turbo_vblank_rate"
     "cpu_clock_rules_enabled"
     "cpu_clock_rules"
+    "cpu_clock_rules_release_frames"
     "audio_buffer_samples"
     "is_new_3ds"
     "lle_applets"

@@ -531,6 +531,11 @@ struct Values {
     Setting<std::string> cpu_clock_rules{"000400000011D700 [[0102E8DC]+520] == 1 100;"
                                          "000400000011D700 [[[01037BBC]+2E0]+14] != 0 100",
                                          Keys::cpu_clock_rules};
+    // After the last matching rule stops holding, keep its (lower) clock for this many frames
+    // before restoring the normal clock. Smooths the stutter when the clock jumps back up (e.g.
+    // right after sending an in-game chat message as the keyboard closes). 0 restores immediately.
+    Setting<s32, true> cpu_clock_rules_release_frames{60, 0, 600,
+                                                      Keys::cpu_clock_rules_release_frames};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

@@ -90,6 +90,8 @@ void ConfigureGeneral::SetConfiguration() {
             QString::fromStdString(Settings::values.cpu_clock_rules.GetValue())
                 .split(QLatin1Char(';'), Qt::SkipEmptyParts)
                 .join(QLatin1Char('\n')));
+        ui->cpu_clock_rules_release_frames_spinbox->setValue(
+            Settings::values.cpu_clock_rules_release_frames.GetValue());
 
         ui->toggle_check_exit->setChecked(UISettings::values.confirm_before_closing.GetValue());
         ui->toggle_background_pause->setChecked(
@@ -196,6 +198,8 @@ void ConfigureGeneral::ApplyConfiguration() {
             }
         }
         Settings::values.cpu_clock_rules = rules.join(QLatin1Char(';')).toStdString();
+        Settings::values.cpu_clock_rules_release_frames =
+            ui->cpu_clock_rules_release_frames_spinbox->value();
         UISettings::values.confirm_before_closing = ui->toggle_check_exit->isChecked();
         UISettings::values.pause_when_in_background = ui->toggle_background_pause->isChecked();
         UISettings::values.mute_when_in_background = ui->toggle_background_mute->isChecked();

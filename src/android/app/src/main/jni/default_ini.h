@@ -150,6 +150,10 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # When several rules hold, the lowest clock is used.
 )") DECLARE_KEY(cpu_clock_rules) BOOST_HANA_STRING(R"(
 
+# After the last matching rule stops holding, keep its lower clock for this many frames before
+# restoring the normal clock (smooths the stutter when it jumps back up). Range: 0 - 600, Default: 60
+)") DECLARE_KEY(cpu_clock_rules_release_frames) BOOST_HANA_STRING(R"(
+
 [Renderer]
 # Whether to render using OpenGL
 # 1: OpenGL ES, 2: Vulkan (default)

@@ -93,6 +93,7 @@ void LogSettings() {
     log_setting("Core_TurboVBlankRate", values.turbo_vblank_rate.GetValue());
     log_setting("Core_CpuClockRulesEnabled", values.cpu_clock_rules_enabled.GetValue());
     log_setting("Core_CpuClockRules", values.cpu_clock_rules.GetValue());
+    log_setting("Core_CpuClockRulesReleaseFrames", values.cpu_clock_rules_release_frames.GetValue());
     log_setting("Audio_BufferSamples", values.audio_buffer_samples.GetValue());
     log_setting("Controller_UseArticController", values.use_artic_base_controller.GetValue());
     log_setting("Renderer_UseGLES", values.use_gles.GetValue());
