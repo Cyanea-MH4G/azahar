@@ -298,8 +298,12 @@ void Publish(const Status& status, u32 generation) {
 /// file that got shorter (the plugin moved it to log/old) is sent from its start.
 void SendLogs(const std::string& key, u32 generation) {
     static const char* const kFiles[] = {"mh4g_game_log.txt", "mh4g_stats.txt",
-                                         "mh4g_battle_log.txt", "mh4g_myset_log.txt"};
-    static const char* const kTags[] = {"game", "stats", "battle", "myset"};
+                                         "mh4g_battle_log.txt", "mh4g_myset_log.txt",
+                                         "mh4g_loot_log.txt"};
+    static const char* const kTags[] = {"game", "stats", "battle", "myset", "loot"};
+    // The loot log (appraised weapons and charms, derived guild quests) is never skipped: it goes
+    // in chunks from where the last send stopped, each ending at a line end.
+    constexpr std::size_t kLoot = 4;
     constexpr std::size_t kCount = sizeof(kFiles) / sizeof(kFiles[0]);
     constexpr std::size_t kChunk = 64 * 1024;
     const std::string dir =
@@ -329,18 +333,30 @@ void SendLogs(const std::string& key, u32 generation) {
         }
         const u64 size = file.GetSize();
         u64 from = sent[i] > size ? 0 : sent[i];
-        if (size - from > kChunk) {
+        u64 to = size;
+        if (i == kLoot) {
+            if (to - from > kChunk) {
+                to = from + kChunk;
+            }
+        } else if (size - from > kChunk) {
             from = size - kChunk;
         }
         if (from >= size) {
             continue;
         }
-        std::string data(static_cast<std::size_t>(size - from), '\0');
+        std::string data(static_cast<std::size_t>(to - from), '\0');
         if (!file.Seek(static_cast<s64>(from), SEEK_SET) ||
             file.ReadBytes(data.data(), data.size()) != data.size()) {
             continue;
         }
         file.Close();
+        if (i == kLoot && to < size) {
+            const std::size_t cut = data.rfind('\n');
+            if (cut != std::string::npos) {
+                data.resize(cut + 1);
+                to = from + data.size();
+            }
+        }
         std::string packed;
         try {
             CryptoPP::StringSource source(data, true,
@@ -355,7 +371,7 @@ void SendLogs(const std::string& key, u32 generation) {
                              packed),
                  error);
         if (!answer.empty() && JsonField(answer, "ok") == "true") {
-            sent[i] = size;
+            sent[i] = to;
             changed = true;
         } else {
             LOG_WARNING(Frontend, "MH4G online: log {} not sent: {}", kTags[i],
