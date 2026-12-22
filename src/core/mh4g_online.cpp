@@ -21,6 +21,7 @@
 #include "common/file_util.h"
 #include "common/logging/log.h"
 #include "core/mh4g_online.h"
+#include "core/mh4g_ping.h"
 #include "network/network.h"
 #include "network/room_member.h"
 
@@ -45,10 +46,12 @@ constexpr const char* kProtocolVersion = "pc-3";
 // server refuses the same install from another line while those beats keep coming, and the
 // answer to a beat carries the current rights (a revoked right stops within 5 minutes).
 constexpr int kBeatSeconds = 300;
+constexpr int kPingSeconds = 5;
 
 std::mutex g_mutex;
 Status g_status;
 std::atomic<u32> g_generation{0};
+std::atomic<int> g_ping{-1};
 
 std::string ToHex(const u8* data, std::size_t size) {
     static const char* digits = "0123456789abcdef";
@@ -427,6 +430,12 @@ void Worker(std::string username, u32 generation) {
     // the line must not take the rights away); an answer always replaces the state.
     while (status.state == State::Approved || status.state == State::Pending) {
         for (int second = 0; second < kBeatSeconds; second++) {
+            if (second % kPingSeconds == 0) {
+                const int ping = TcpPing(kHost, static_cast<u16>(kPort));
+                if (generation == g_generation.load()) {
+                    g_ping = ping;
+                }
+            }
             std::this_thread::sleep_for(std::chrono::seconds(1));
             if (generation != g_generation.load()) {
                 return;
@@ -780,6 +789,7 @@ void Start(const std::string& username) {
         g_status = {};
         g_status.state = State::Connecting;
     }
+    g_ping = -1;
     std::thread(Worker, username, generation).detach();
 }
 
@@ -818,6 +828,10 @@ void Reset() {
 Status Get() {
     std::scoped_lock lock{g_mutex};
     return g_status;
+}
+
+int Ping() {
+    return g_ping.load();
 }
 
 } // namespace Mh4gOnline

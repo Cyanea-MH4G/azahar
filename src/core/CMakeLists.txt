@@ -482,6 +482,8 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     memory.h
     mh4g_online.cpp
     mh4g_online.h
+    mh4g_ping.cpp
+    mh4g_ping.h
     movie.cpp
     movie.h
     nus_download.cpp

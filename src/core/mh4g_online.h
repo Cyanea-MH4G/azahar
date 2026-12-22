@@ -64,6 +64,10 @@ void Reset();
 
 Status Get();
 
+/// Round trip to the Ver3.0 server in milliseconds, measured every 5 seconds while the game runs
+/// (-1 = not measured or no answer).
+int Ping();
+
 /// The content a plugin of the given build may use: part 0 = base, 1 = limited, 2 = TA (machine
 /// code), 3 = its cheats (ActionReplay text, only what the rights allow). Asks the server once per
 /// build (blocking) and keeps the answer in memory only. 0 = `out` is filled, 1 = the check has not

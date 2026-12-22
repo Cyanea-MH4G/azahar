@@ -31,6 +31,7 @@ public:
     GameInfo current_game_info;
 
     std::atomic<State> state{State::Idle}; ///< Current state of the RoomMember.
+    std::atomic<int> ping{-1};             ///< Round trip to the server (ms), -1 = unknown.
     void SetState(const State new_state);
     void SetError(const Error new_error);
     bool IsConnected() const;
@@ -264,7 +265,9 @@ void RoomMember::RoomMemberImpl::MemberLoop() {
             enet_peer_send(server, 0, enetPacket);
         }
         enet_host_flush(client);
+        ping = server ? static_cast<int>(server->roundTripTime) : -1;
     }
+    ping = -1;
     Disconnect();
 };
 
@@ -512,6 +515,11 @@ RoomMember::~RoomMember() {
 
 RoomMember::State RoomMember::GetState() const {
     return room_member_impl->state;
+}
+
+int RoomMember::GetPing() const {
+    const State state = room_member_impl->state;
+    return state == State::Joined || state == State::Moderator ? room_member_impl->ping.load() : -1;
 }
 
 const RoomMember::MemberList& RoomMember::GetMemberInformation() const {

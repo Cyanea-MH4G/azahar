@@ -645,8 +645,12 @@ void GMainWindow::InitializeWidgets() {
         tr("Time taken to emulate a 3DS frame, not counting framelimiting or v-sync. For "
            "full-speed emulation this should be at most 16.67 ms."));
 
+    mh4g_ping_label = new QLabel();
+    mh4g_ping_label->setToolTip(QStringLiteral(
+        "ルームにいる間はルームのサーバー、それ以外は MH4G Ver3.0 のサーバーとの往復の時間"));
+
     for (auto& label : {loading_shaders_label, artic_traffic_label, mh4g_online_label,
-                        emu_speed_label, game_fps_label, emu_frametime_label}) {
+                        emu_speed_label, game_fps_label, emu_frametime_label, mh4g_ping_label}) {
         label->setVisible(false);
         label->setFrameStyle(QFrame::NoFrame);
         label->setContentsMargins(4, 0, 4, 0);
@@ -1851,6 +1855,7 @@ void GMainWindow::ShutdownGame() {
     emu_speed_label->setVisible(false);
     game_fps_label->setVisible(false);
     emu_frametime_label->setVisible(false);
+    mh4g_ping_label->setVisible(false);
     notification_led->setColor(QColor(0, 0, 0));
 
     UpdateSaveStates();
@@ -4053,6 +4058,17 @@ void GMainWindow::UpdateStatusBar() {
     emu_speed_label->setVisible(true);
     game_fps_label->setVisible(true);
     emu_frametime_label->setVisible(true);
+
+    // MH4G Ver3.0 (online build): the room's server while in a room, else the Ver3.0 server
+    int ping = -1;
+    if (const auto member = Network::GetRoomMember().lock()) {
+        ping = member->GetPing();
+    }
+    if (ping < 0) {
+        ping = Mh4gOnline::Ping();
+    }
+    mh4g_ping_label->setText(QStringLiteral("Ping：%1 ms").arg(ping));
+    mh4g_ping_label->setVisible(ping >= 0);
 }
 
 void GMainWindow::UpdateBootHomeMenuState() {

@@ -127,6 +127,9 @@ public:
      */
     State GetState() const;
 
+    /// Round trip to the room's server in milliseconds, as ENet measures it (-1 = not in a room).
+    int GetPing() const;
+
     /**
      * Returns information about the members in the room we're currently connected to.
      */
