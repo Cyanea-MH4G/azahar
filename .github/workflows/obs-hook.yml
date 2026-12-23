@@ -1,0 +1,42 @@
+name: obs-hook
+on:
+  push:
+    branches: [obs-hook]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: patch
+      - uses: actions/checkout@v4
+        with:
+          repository: obsproject/obs-studio
+          ref: 33.0.3
+          path: obs
+          submodules: recursive
+          fetch-depth: 0
+      - name: Patch
+        shell: bash
+        working-directory: obs
+        run: git apply --ignore-whitespace ../patch/vulkan-capture-largest-window.patch && git diff --stat
+      - name: Configure
+        working-directory: obs
+        run: cmake --preset windows-x64 -DENABLE_BROWSER=OFF
+      - name: Build
+        working-directory: obs
+        run: cmake --build build_x64 --config Release --target graphics-hook --parallel
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir out
+          find obs -name "graphics-hook64.dll" -path "*Release*" | head -5
+          cp "$(find obs -name graphics-hook64.dll -path '*Release*' | head -1)" out/
+          cp patch/vulkan-capture-largest-window.patch out/
+          sha256sum out/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obs-hook
+          path: out

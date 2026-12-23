@@ -1,0 +1,64 @@
+diff --git a/plugins/win-capture/graphics-hook/vulkan-capture.c b/plugins/win-capture/graphics-hook/vulkan-capture.c
+index e1eded5..ada29db 100644
+--- a/plugins/win-capture/graphics-hook/vulkan-capture.c
++++ b/plugins/win-capture/graphics-hook/vulkan-capture.c
+@@ -54,6 +54,7 @@ struct vk_swap_data {
+ 	struct shtex_data *shtex_info;
+ 	ID3D11Texture2D *d3d11_tex;
+ 	bool captured;
++	uint64_t last_present;
+ };
+ 
+ struct vk_queue_data {
+@@ -1149,6 +1150,32 @@ static inline bool valid_rect(struct vk_swap_data *swap)
+ 	return !!swap->image_extent.width && !!swap->image_extent.height;
+ }
+ 
++/* A process can present more than one window, e.g. an emulator that shows its second screen in a window of its own.
++ * Capturing them in turn would free and restart the capture on every present, so only the largest window that is
++ * still being presented is captured. */
++static bool is_smaller_window(struct vk_data *data, struct vk_swap_data *swap)
++{
++	const uint64_t now = os_gettime_ns();
++	const uint64_t area = (uint64_t)swap->image_extent.width * swap->image_extent.height;
++	bool smaller = false;
++
++	swap->last_present = now;
++
++	struct vk_swap_data *other = swap_walk_begin(data);
++	while (other) {
++		if (other != swap && other->hwnd && other->hwnd != swap->hwnd && other->last_present &&
++		    now - other->last_present < 1000000000ULL) {
++			const uint64_t other_area = (uint64_t)other->image_extent.width * other->image_extent.height;
++			if (other_area > area || (other_area == area && (uintptr_t)other->hwnd < (uintptr_t)swap->hwnd))
++				smaller = true;
++		}
++		other = swap_walk_next(other);
++	}
++	swap_walk_end(data);
++
++	return smaller;
++}
++
+ static void vk_capture(struct vk_data *data, VkQueue queue, const VkPresentInfoKHR *info)
+ {
+ 	struct vk_swap_data *swap = NULL;
+@@ -1177,6 +1204,10 @@ static void vk_capture(struct vk_data *data, VkQueue queue, const VkPresentInfoK
+ 		return;
+ 	}
+ 
++	if (is_smaller_window(data, swap)) {
++		return;
++	}
++
+ 	if (capture_should_stop()) {
+ 		vk_shtex_free(data);
+ 	}
+@@ -1663,6 +1694,7 @@ static VkResult VKAPI_CALL OBS_CreateSwapchainKHR(VkDevice device, const VkSwapc
+ 				swap_data->shtex_info = NULL;
+ 				swap_data->d3d11_tex = NULL;
+ 				swap_data->captured = false;
++				swap_data->last_present = 0;
+ 				init_swap_data(swap_data, data, sc);
+ 			}
+ 		}
