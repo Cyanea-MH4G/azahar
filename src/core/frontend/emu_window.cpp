@@ -46,20 +46,39 @@ private:
         std::tuple<float, float, bool> GetStatus() const override {
             if (auto state = touch_state.lock()) {
                 std::scoped_lock guard{state->mutex};
-                // Make sure touch events that are shorter than the read period are also seen.
-                if (!state->touch_pressed && seen_press_count != state->press_count) {
+                // Keep short touches down for a while: the game only looks at the touch screen once
+                // per frame, so it misses a tap that is gone after a few reads.
+                if (seen_press_count != state->press_count) {
                     seen_press_count = state->press_count;
+                    // A tap that starts while the last one is still kept down needs a gap before it
+                    gap_reads = hold_reads > 0 ? MIN_GAP_READS : 0;
+                    hold_reads = MIN_HOLD_READS;
+                }
+                if (gap_reads > 0) {
+                    gap_reads--;
+                    return std::make_tuple(0.0f, 0.0f, false);
+                }
+                const bool is_held = hold_reads > 0;
+                if (is_held) {
+                    hold_reads--;
+                }
+                if (!state->touch_pressed && is_held) {
                     return std::make_tuple(state->last_press_x, state->last_press_y, true);
                 }
-                seen_press_count = state->press_count;
                 return std::make_tuple(state->touch_x, state->touch_y, state->touch_pressed);
             }
             return std::make_tuple(0.0f, 0.0f, false);
         }
 
     private:
+        // HID reads the touch screen 234 times per second of emulated time
+        static constexpr u32 MIN_HOLD_READS = 12; ///< About 51 ms
+        static constexpr u32 MIN_GAP_READS = 5;   ///< About 21 ms
+
         std::weak_ptr<TouchState> touch_state;
         mutable u64 seen_press_count = 0;
+        mutable u32 hold_reads = 0;
+        mutable u32 gap_reads = 0;
     };
 };
 
