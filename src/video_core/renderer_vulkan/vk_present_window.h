@@ -37,7 +37,7 @@ struct Frame {
 class PresentWindow final {
 public:
     explicit PresentWindow(Frontend::EmuWindow& emu_window, const Instance& instance,
-                           Scheduler& scheduler, bool low_refresh_rate);
+                           Scheduler& scheduler, bool low_refresh_rate, u32 window_index);
     ~PresentWindow();
 
     /// Waits for all queued frames to finish presenting.
@@ -45,6 +45,9 @@ public:
 
     /// Returns the last used render frame.
     Frame* GetRenderFrame();
+
+    /// Returns a render frame if one can be used without waiting, else nullptr.
+    Frame* TryGetRenderFrame();
 
     /// Recreates the render frame to match provided parameters.
     void RecreateFrame(Frame* frame, u32 width, u32 height);
@@ -83,7 +86,9 @@ private:
     vk::SurfaceKHR next_surface{};
     Swapchain swapchain;
     vk::CommandPool command_pool;
-    vk::Queue graphics_queue;
+    vk::Queue window_queue;
+    std::mutex own_queue_mutex;
+    std::mutex& window_queue_mutex; ///< Scheduler's submit mutex if the queue is shared with it
     vk::RenderPass present_renderpass;
     std::vector<Frame> swap_chain;
     std::queue<Frame*> free_queue;

@@ -437,7 +437,8 @@ vk::Device LibRetroVKInstance::GetDevice() const {
 // ============================================================================
 
 PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& instance_,
-                             Scheduler& scheduler_, [[maybe_unused]] bool low_refresh_rate)
+                             Scheduler& scheduler_, [[maybe_unused]] bool low_refresh_rate,
+                             [[maybe_unused]] u32 window_index)
     : emu_window{emu_window_}, instance{instance_}, scheduler{scheduler_},
       graphics_queue{instance.GetGraphicsQueue()} {
     const vk::Device device = instance.GetDevice();

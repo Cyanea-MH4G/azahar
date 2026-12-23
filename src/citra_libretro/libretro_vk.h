@@ -100,7 +100,7 @@ struct Frame {
 class PresentWindow final {
 public:
     explicit PresentWindow(Frontend::EmuWindow& emu_window, const Instance& instance,
-                           Scheduler& scheduler, bool low_refresh_rate);
+                           Scheduler& scheduler, bool low_refresh_rate, u32 window_index);
     ~PresentWindow();
 
     /// Waits for all queued frames to finish presenting.
@@ -108,6 +108,11 @@ public:
 
     /// Returns the last used render frame.
     Frame* GetRenderFrame();
+
+    /// Same as GetRenderFrame, there is no waiting here.
+    Frame* TryGetRenderFrame() {
+        return GetRenderFrame();
+    }
 
     /// Recreates the render frame to match provided parameters.
     void RecreateFrame(Frame* frame, u32 width, u32 height);

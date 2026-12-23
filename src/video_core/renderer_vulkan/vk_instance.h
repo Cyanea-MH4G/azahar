@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <array>
 #include <span>
 
 #include "video_core/pica/regs_pipeline.h"
@@ -35,6 +36,9 @@ struct FormatTraits {
 
     auto operator<=>(const FormatTraits&) const = default;
 };
+
+/// Number of windows that can have a present queue of their own (top screen, bottom screen)
+constexpr u32 MAX_PRESENT_QUEUES = 2;
 
 class Instance {
 public:
@@ -97,8 +101,10 @@ public:
         return graphics_queue;
     }
 
-    vk::Queue GetPresentQueue() const {
-        return present_queue;
+    /// Returns the queue a window presents with. It is the graphics queue if the device does not
+    /// have enough queues.
+    vk::Queue GetPresentQueue(u32 window_index) const {
+        return present_queues[window_index];
     }
 
     /// Returns true when a known debugging tool is attached.
@@ -324,7 +330,8 @@ protected:
     DebugCallback debug_callback;
     std::string vendor_name;
     VmaAllocator allocator{};
-    vk::Queue present_queue;
+    std::array<vk::Queue, MAX_PRESENT_QUEUES> present_queues;
+    bool has_present_queues{};
     vk::Queue graphics_queue;
     std::vector<vk::PhysicalDevice> physical_devices;
     FormatTraits null_traits;

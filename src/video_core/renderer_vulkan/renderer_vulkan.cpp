@@ -112,7 +112,7 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
     : RendererBase{system, window, secondary_window}, memory{system.Memory()}, pica{pica_},
       instance{window, Settings::values.physical_device.GetValue()}, scheduler{instance},
       renderpass_cache{instance, scheduler},
-      main_present_window{window, instance, scheduler, IsLowRefreshRate()},
+      main_present_window{window, instance, scheduler, IsLowRefreshRate(), 0},
       vertex_buffer{instance, scheduler, vk::BufferUsageFlagBits::eVertexBuffer,
                     VERTEX_BUFFER_SIZE},
       update_queue{instance}, rasterizer{memory,
@@ -131,7 +131,7 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
     BuildPipelines();
     if (secondary_window) {
         secondary_present_window_ptr = std::make_unique<PresentWindow>(
-            *secondary_window, instance, scheduler, IsLowRefreshRate());
+            *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
     }
 }
 
@@ -139,6 +139,9 @@ RendererVulkan::~RendererVulkan() {
     vk::Device device = instance.GetDevice();
     scheduler.Finish();
     main_present_window.WaitPresent();
+    if (secondary_present_window_ptr) {
+        secondary_present_window_ptr->WaitPresent();
+    }
     device.waitIdle();
 
     device.destroyShaderModule(present_vertex_shader);
@@ -238,7 +241,28 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
                                     bool flipped) {
     if (!Settings::values.use_skip_duplicate_frames.GetValue() ||
         Core::PerfStats::game_frames_updated) {
-        Frame* frame = window.GetRenderFrame();
+        Frame* frame = nullptr;
+#ifndef ANDROID
+        // The second window must not slow down the game: show at most about 60 frames per second
+        // there and skip a frame instead of waiting for the monitor. Not with skipped duplicates,
+        // as a skipped frame could then stay missing.
+        if (isSecondaryWindow && !Settings::values.use_skip_duplicate_frames.GetValue()) {
+            constexpr auto min_interval = std::chrono::milliseconds{12};
+            const auto now = std::chrono::steady_clock::now();
+            if (now - last_secondary_frame >= min_interval) {
+                frame = window.TryGetRenderFrame();
+            }
+            if (!frame) {
+                Core::PerfStats::game_frames_updated = false;
+                screenRendered = true; // The main window has already submitted the work
+                return;
+            }
+            last_secondary_frame = now;
+        }
+#endif
+        if (!frame) {
+            frame = window.GetRenderFrame();
+        }
 
         if (layout.width != frame->width || layout.height != frame->height) {
             window.WaitPresent();
@@ -1154,7 +1178,7 @@ void RendererVulkan::SwapBuffers() {
         const auto& secondary_layout = secondary_window->GetFramebufferLayout();
         if (!secondary_present_window_ptr) {
             secondary_present_window_ptr = std::make_unique<PresentWindow>(
-                *secondary_window, instance, scheduler, IsLowRefreshRate());
+                *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
         }
         isSecondaryWindow = true;
         RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
@@ -1167,7 +1191,7 @@ void RendererVulkan::SwapBuffers() {
         const auto& secondary_layout = secondary_window->GetFramebufferLayout();
         if (!secondary_present_window_ptr) {
             secondary_present_window_ptr = std::make_unique<PresentWindow>(
-                *secondary_window, instance, scheduler, IsLowRefreshRate());
+                *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
         }
         isSecondaryWindow = true;
         RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);

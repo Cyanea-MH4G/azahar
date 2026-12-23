@@ -504,11 +504,17 @@ bool Instance::CreateDevice() {
     }
 #endif
 
-    static constexpr std::array<f32, 1> queue_priorities = {1.0f};
+    // One queue for rendering and, if the family has enough of them, one more for each window:
+    // presenting can block until the monitor refreshes, which must not hold up the rendering.
+    static constexpr std::array<f32, 1 + MAX_PRESENT_QUEUES> queue_priorities = {1.0f, 1.0f, 1.0f};
+#ifndef HAVE_LIBRETRO
+    has_present_queues =
+        family_properties[queue_family_index].queueCount >= queue_priorities.size();
+#endif
 
     const vk::DeviceQueueCreateInfo queue_info = {
         .queueFamilyIndex = queue_family_index,
-        .queueCount = static_cast<u32>(queue_priorities.size()),
+        .queueCount = has_present_queues ? static_cast<u32>(queue_priorities.size()) : 1u,
         .pQueuePriorities = queue_priorities.data(),
     };
 
@@ -656,7 +662,10 @@ bool Instance::CreateDevice() {
     VULKAN_HPP_DEFAULT_DISPATCHER.init(*device);
 
     graphics_queue = device->getQueue(queue_family_index, 0);
-    present_queue = device->getQueue(queue_family_index, 0);
+    for (u32 i = 0; i < MAX_PRESENT_QUEUES; i++) {
+        present_queues[i] =
+            has_present_queues ? device->getQueue(queue_family_index, 1 + i) : graphics_queue;
+    }
 
     CreateAllocator();
     return true;

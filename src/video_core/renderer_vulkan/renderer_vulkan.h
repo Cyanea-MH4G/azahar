@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <chrono>
 #include "common/common_types.h"
 #include "common/math_util.h"
 #include "video_core/renderer_base.h"
@@ -154,6 +155,7 @@ private:
     bool isSecondaryWindow;
     bool secondaryWindowEnabled;
     bool screenRendered;
+    std::chrono::steady_clock::time_point last_secondary_frame{};
     u64 previous_game_frame_tick{};
 };
 

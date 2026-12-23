@@ -27,7 +27,7 @@ public:
     bool AcquireNextImage();
 
     /// Presents the current image and move to the next one
-    void Present();
+    void Present(vk::Queue present_queue);
 
     vk::SurfaceKHR GetSurface() const {
         return surface;

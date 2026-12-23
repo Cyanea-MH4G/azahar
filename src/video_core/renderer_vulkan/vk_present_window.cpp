@@ -98,14 +98,16 @@ bool CanBlitToSwapchain(const vk::PhysicalDevice& physical_device, vk::Format fo
 } // Anonymous namespace
 
 PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& instance_,
-                             Scheduler& scheduler_, bool low_refresh_rate_)
+                             Scheduler& scheduler_, bool low_refresh_rate_, u32 window_index)
     : emu_window{emu_window_}, instance{instance_}, scheduler{scheduler_},
       low_refresh_rate{low_refresh_rate_},
       surface{CreateSurface(instance.GetInstance(), emu_window)}, next_surface{surface},
       swapchain{instance, emu_window.GetFramebufferLayout().width,
                 emu_window.GetFramebufferLayout().height, surface, low_refresh_rate_},
-      graphics_queue{instance.GetGraphicsQueue()}, present_renderpass{CreateRenderpass()},
-      vsync_enabled{Settings::values.use_vsync.GetValue()},
+      window_queue{instance.GetPresentQueue(window_index)},
+      window_queue_mutex{window_queue == instance.GetGraphicsQueue() ? scheduler.submit_mutex
+                                                                     : own_queue_mutex},
+      present_renderpass{CreateRenderpass()}, vsync_enabled{Settings::values.use_vsync.GetValue()},
       blit_supported{
           CanBlitToSwapchain(instance.GetPhysicalDevice(), swapchain.GetSurfaceFormat().format)},
       use_present_thread{Settings::values.async_presentation.GetValue()},
@@ -154,6 +156,11 @@ PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& i
 
 PresentWindow::~PresentWindow() {
     scheduler.Finish();
+    WaitPresent();
+    {
+        std::scoped_lock lock{window_queue_mutex};
+        window_queue.waitIdle();
+    }
     const vk::Device device = instance.GetDevice();
     // If the window is destroyed before the next_surface is
     // consumed, make sure to destroy it here to prevent a
@@ -282,6 +289,21 @@ Frame* PresentWindow::GetRenderFrame() {
     return frame;
 }
 
+Frame* PresentWindow::TryGetRenderFrame() {
+    const vk::Device device = instance.GetDevice();
+    std::scoped_lock lock{free_mutex};
+    if (free_queue.empty()) {
+        return nullptr;
+    }
+    Frame* frame = free_queue.front();
+    if (device.getFenceStatus(frame->present_done) != vk::Result::eSuccess) {
+        return nullptr;
+    }
+    free_queue.pop();
+    device.resetFences(frame->present_done);
+    return frame;
+}
+
 void PresentWindow::Present(Frame* frame) {
     if (!use_present_thread) {
         scheduler.WaitWorker();
@@ -379,8 +401,8 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
             surface = next_surface;
         }
 #endif
-        std::scoped_lock submit_lock{scheduler.submit_mutex};
-        graphics_queue.waitIdle();
+        std::scoped_lock submit_lock{window_queue_mutex};
+        window_queue.waitIdle();
         swapchain.Create(frame->width, frame->height, surface, low_refresh_rate);
     };
 
@@ -500,16 +522,16 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
         .pSignalSemaphores = &present_ready,
     };
 
-    std::scoped_lock submit_lock{scheduler.submit_mutex, recreate_surface_mutex};
+    std::scoped_lock submit_lock{window_queue_mutex, recreate_surface_mutex};
 
     try {
-        graphics_queue.submit(submit_info, frame->present_done);
+        window_queue.submit(submit_info, frame->present_done);
     } catch (vk::DeviceLostError& err) {
         LOG_CRITICAL(Render_Vulkan, "Device lost during present submit: {}", err.what());
         UNREACHABLE();
     }
 
-    swapchain.Present();
+    swapchain.Present(window_queue);
 }
 
 vk::RenderPass PresentWindow::CreateRenderpass() {
