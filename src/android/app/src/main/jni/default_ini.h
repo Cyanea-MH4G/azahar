@@ -154,6 +154,10 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # restoring the normal clock (smooths the stutter when it jumps back up). Range: 0 - 600, Default: 60
 )") DECLARE_KEY(cpu_clock_rules_release_frames) BOOST_HANA_STRING(R"(
 
+# A tap of the touch screen that is shorter than this (in milliseconds) is kept down for this long,
+# so that the game does not miss it. Range: 0 (off) - 500, Default: 50
+)") DECLARE_KEY(touch_min_hold_ms) BOOST_HANA_STRING(R"(
+
 [Renderer]
 # Whether to render using OpenGL
 # 1: OpenGL ES, 2: Vulkan (default)

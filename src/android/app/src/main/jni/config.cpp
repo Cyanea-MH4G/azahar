@@ -199,6 +199,7 @@ void Config::ReadValues() {
     ReadSetting("Core", Settings::values.cpu_clock_rules_enabled);
     ReadSetting("Core", Settings::values.cpu_clock_rules);
     ReadSetting("Core", Settings::values.cpu_clock_rules_release_frames);
+    ReadSetting("Core", Settings::values.touch_min_hold_ms);
 
     // Renderer
     ReadSetting("Renderer", Settings::values.use_gles);

@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <cmath>
 #include <mutex>
 #include "common/settings.h"
@@ -52,7 +53,11 @@ private:
                     seen_press_count = state->press_count;
                     // A tap that starts while the last one is still kept down needs a gap before it
                     gap_reads = hold_reads > 0 ? MIN_GAP_READS : 0;
-                    hold_reads = MIN_HOLD_READS;
+                    // At least one read, so that a tap between two reads is always reported
+                    hold_reads = std::max(
+                        1u,
+                        (Settings::values.touch_min_hold_ms.GetValue() * READS_PER_SECOND + 999) /
+                            1000);
                 }
                 if (gap_reads > 0) {
                     gap_reads--;
@@ -72,8 +77,8 @@ private:
 
     private:
         // HID reads the touch screen 234 times per second of emulated time
-        static constexpr u32 MIN_HOLD_READS = 12; ///< About 51 ms
-        static constexpr u32 MIN_GAP_READS = 5;   ///< About 21 ms
+        static constexpr u32 READS_PER_SECOND = 234;
+        static constexpr u32 MIN_GAP_READS = 5; ///< About 21 ms
 
         std::weak_ptr<TouchState> touch_state;
         mutable u64 seen_press_count = 0;

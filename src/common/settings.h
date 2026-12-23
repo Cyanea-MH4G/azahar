@@ -536,6 +536,9 @@ struct Values {
     // right after sending an in-game chat message as the keyboard closes). 0 restores immediately.
     Setting<s32, true> cpu_clock_rules_release_frames{60, 0, 600,
                                                       Keys::cpu_clock_rules_release_frames};
+    // Milliseconds a tap of the touch screen is kept down at least, so that the game does not miss
+    // it. 0 reports a short tap for a single read of the touch screen.
+    Setting<u32, true> touch_min_hold_ms{50, 0, 500, Keys::touch_min_hold_ms};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,
