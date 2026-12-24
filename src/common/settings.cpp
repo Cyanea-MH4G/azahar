@@ -97,6 +97,7 @@ void LogSettings() {
                 values.cpu_clock_rules_release_frames.GetValue());
     log_setting("Core_TouchMinHoldMs", values.touch_min_hold_ms.GetValue());
     log_setting("Core_SecondWindowFpsLimit", values.second_window_fps_limit.GetValue());
+    log_setting("Core_SecondWindowAsImage", values.second_window_as_image.GetValue());
     log_setting("Audio_BufferSamples", values.audio_buffer_samples.GetValue());
     log_setting("Controller_UseArticController", values.use_artic_base_controller.GetValue());
     log_setting("Renderer_UseGLES", values.use_gles.GetValue());

@@ -269,6 +269,19 @@ public:
         return true;
     }
 
+    /// Whether the renderer gives finished images to this window (see PresentImage) instead of
+    /// presenting to its render surface.
+    virtual bool PresentsImages() const {
+        return false;
+    }
+
+    /**
+     * Shows an image with 4 bytes per pixel and no padding.
+     * @note This is called from a thread of the renderer.
+     * @param is_rgba True for RGBA byte order, false for BGRA
+     */
+    virtual void PresentImage(const u8* pixels, u32 width, u32 height, bool is_rgba) {}
+
     /// Cursor state for rendering a touch crosshair on the bottom screen.
     struct CursorInfo {
         bool visible = false;

@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <QImage>
 #include <QThread>
 #include <QWidget>
 #include "core/core.h"
@@ -129,6 +130,13 @@ public:
     void DoneCurrent() override;
     void PollEvents() override;
     std::unique_ptr<Frontend::GraphicsContext> CreateSharedContext() const override;
+    bool PresentsImages() const override {
+        return presents_images;
+    }
+    void PresentImage(const u8* pixels, u32 width, u32 height, bool is_rgba) override;
+
+    /// Draws the last image given to PresentImage to the widget
+    void PaintImage(QWidget& widget);
 
     void BackupGeometry();
     void RestoreGeometry();
@@ -210,6 +218,13 @@ private:
     /// If this is used in a shared context setting, then this should not be used directly, but
     /// should instead be shared from
     static std::unique_ptr<Frontend::GraphicsContext> main_context;
+
+    /// Images from the renderer, see PresentImage
+    bool presents_images = false;
+    std::atomic_bool image_update_pending = false;
+    std::mutex image_mutex; ///< Protects front_image
+    QImage front_image;
+    QImage back_image;
 
     /// Temporary storage of the screenshot taken
     QImage screenshot_image;

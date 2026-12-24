@@ -18,6 +18,7 @@ foreach(KEY IN ITEMS
     "cpu_clock_rules_release_frames"
     "touch_min_hold_ms"
     "second_window_fps_limit"
+    "second_window_as_image"
     "audio_buffer_samples"
     "is_new_3ds"
     "lle_applets"

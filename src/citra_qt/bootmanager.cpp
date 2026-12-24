@@ -3,6 +3,8 @@
 // Refer to the LICENSE.txt file included.
 
 #include <chrono>
+#include <cmath>
+#include <cstring>
 #include <thread>
 #include <QApplication>
 #include <QHBoxLayout>
@@ -384,6 +386,21 @@ public:
         return nullptr;
     }
 };
+
+/// Shows the images the Vulkan renderer gives to the window, without a surface of its own.
+class ImageRenderWidget : public RenderWidget {
+public:
+    explicit ImageRenderWidget(GRenderWindow* parent) : RenderWidget(parent), window(parent) {
+        setAttribute(Qt::WA_OpaquePaintEvent);
+    }
+
+    void paintEvent(QPaintEvent* event) override {
+        window->PaintImage(*this);
+    }
+
+private:
+    GRenderWindow* window;
+};
 #endif
 
 #ifdef ENABLE_SOFTWARE_RENDERER
@@ -533,6 +550,50 @@ void GRenderWindow::OnFramebufferSizeChanged() {
     const u32 width = static_cast<u32>(this->width() * pixel_ratio);
     const u32 height = static_cast<u32>(this->height() * pixel_ratio);
     UpdateCurrentFramebufferLayout(width, height);
+}
+
+void GRenderWindow::PresentImage(const u8* pixels, u32 width, u32 height, bool is_rgba) {
+    const auto format = is_rgba ? QImage::Format_RGBX8888 : QImage::Format_RGB32;
+    const QSize size(static_cast<int>(width), static_cast<int>(height));
+    if (back_image.size() != size || back_image.format() != format) {
+        back_image = QImage(size, format);
+    }
+    // There is no padding, a line is a multiple of 4 bytes
+    std::memcpy(back_image.bits(), pixels, static_cast<std::size_t>(width) * height * 4);
+    {
+        std::scoped_lock lock{image_mutex};
+        front_image.swap(back_image);
+    }
+    if (!image_update_pending.exchange(true)) {
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                image_update_pending = false;
+                if (child_widget) {
+                    child_widget->update();
+                }
+            },
+            Qt::QueuedConnection);
+    }
+}
+
+void GRenderWindow::PaintImage(QWidget& widget) {
+    QPainter painter(&widget);
+    std::scoped_lock lock{image_mutex};
+    if (front_image.isNull()) {
+        painter.fillRect(widget.rect(), Qt::black);
+        return;
+    }
+    // Pixels are shown one to one, except for the moment after the window was resized
+    const qreal ratio = widget.devicePixelRatioF();
+    if (std::abs(widget.width() * ratio - front_image.width()) < 1.5 &&
+        std::abs(widget.height() * ratio - front_image.height()) < 1.5) {
+        front_image.setDevicePixelRatio(ratio);
+        painter.drawImage(QPointF(0, 0), front_image);
+    } else {
+        front_image.setDevicePixelRatio(1.0);
+        painter.drawImage(widget.rect(), front_image);
+    }
 }
 
 void GRenderWindow::BackupGeometry() {
@@ -700,6 +761,7 @@ bool GRenderWindow::InitRenderTarget() {
     }
 
     first_frame = false;
+    presents_images = false;
 
     const auto graphics_api = Settings::GetWorkingGraphicsAPI();
     switch (graphics_api) {
@@ -860,6 +922,13 @@ bool GRenderWindow::LoadOpenGL() {
 
 #ifdef ENABLE_VULKAN
 void GRenderWindow::InitializeVulkan() {
+    if (is_secondary && Settings::values.second_window_as_image.GetValue()) {
+        presents_images = true;
+        front_image = QImage();
+        child_widget = new ImageRenderWidget(this);
+        main_context = std::make_unique<DummyContext>();
+        return;
+    }
     auto child = new VulkanRenderWidget(this);
     child_widget = child;
     child_widget->windowHandle()->create();

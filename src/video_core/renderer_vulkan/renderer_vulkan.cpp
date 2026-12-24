@@ -129,7 +129,7 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
     CompileShaders();
     BuildLayouts();
     BuildPipelines();
-    if (secondary_window) {
+    if (secondary_window && !secondary_window->PresentsImages()) {
         secondary_present_window_ptr = std::make_unique<PresentWindow>(
             *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
     }
@@ -138,6 +138,7 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
 RendererVulkan::~RendererVulkan() {
     vk::Device device = instance.GetDevice();
     scheduler.Finish();
+    secondary_image_presenter.reset();
     main_present_window.WaitPresent();
     if (secondary_present_window_ptr) {
         secondary_present_window_ptr->WaitPresent();
@@ -237,6 +238,33 @@ void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& 
     });
 }
 
+bool RendererVulkan::IsSecondWindowDue(std::chrono::steady_clock::time_point now) const {
+    // Somewhat shorter than a frame of the limit, so that uneven frames still count
+    const u32 fps_limit = Settings::values.second_window_fps_limit.GetValue();
+    const auto min_interval = std::chrono::microseconds{fps_limit == 0 ? 0 : 720000 / fps_limit};
+    return now - last_secondary_frame >= min_interval;
+}
+
+void RendererVulkan::RenderToImage(const Layout::FramebufferLayout& layout) {
+    const auto now = std::chrono::steady_clock::now();
+    if (!IsSecondWindowDue(now)) {
+        return;
+    }
+    if (!secondary_image_presenter) {
+        secondary_image_presenter = std::make_unique<ImagePresenter>(
+            instance, scheduler, main_present_window, *secondary_window);
+    }
+    Frame* const frame = secondary_image_presenter->TryGetFrame(layout.width, layout.height);
+    if (!frame) {
+        return;
+    }
+    last_secondary_frame = now;
+
+    DrawScreens(frame, layout, false);
+    secondary_image_presenter->Present();
+    scheduler.Flush();
+}
+
 void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::FramebufferLayout& layout,
                                     bool flipped, bool is_last) {
     if (!Settings::values.use_skip_duplicate_frames.GetValue() ||
@@ -247,12 +275,8 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
         // there and skip a frame instead of waiting for the monitor. Not with skipped duplicates,
         // as a skipped frame could then stay missing.
         if (isSecondaryWindow && !Settings::values.use_skip_duplicate_frames.GetValue()) {
-            // Somewhat shorter than a frame of the limit, so that uneven frames still count
-            const u32 fps_limit = Settings::values.second_window_fps_limit.GetValue();
-            const auto min_interval =
-                std::chrono::microseconds{fps_limit == 0 ? 0 : 720000 / fps_limit};
             const auto now = std::chrono::steady_clock::now();
-            if (now - last_secondary_frame >= min_interval) {
+            if (IsSecondWindowDue(now)) {
                 frame = window.TryGetRenderFrame();
             }
             if (!frame) {
@@ -1172,11 +1196,17 @@ void RendererVulkan::SwapBuffers() {
     PrepareRendertarget();
     RenderScreenshot();
 #ifndef ANDROID
+    const bool separate_windows =
+        Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
+    ASSERT(!separate_windows || secondary_window);
+    const bool second_as_image = separate_windows && secondary_window->PresentsImages();
+    const bool has_new_frame = !Settings::values.use_skip_duplicate_frames.GetValue() ||
+                               Core::PerfStats::game_frames_updated;
+
     // The second window comes first. The present of a window is sent to the worker thread with the
     // work that follows it: drawn after the main window, a second window that skips frames would
     // make the main window appear early in one frame and late in the next.
-    if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows) {
-        ASSERT(secondary_window);
+    if (separate_windows && !second_as_image) {
         const auto& secondary_layout = secondary_window->GetFramebufferLayout();
         if (!secondary_present_window_ptr) {
             secondary_present_window_ptr = std::make_unique<PresentWindow>(
@@ -1188,6 +1218,16 @@ void RendererVulkan::SwapBuffers() {
     }
     isSecondaryWindow = false;
     RenderToWindow(main_present_window, layout, false, true);
+    if (second_as_image) {
+        // Hand over the present of the main window now, in every frame, so that it does not depend
+        // on whether the second window is drawn
+        scheduler.DispatchWork();
+        if (has_new_frame) {
+            isSecondaryWindow = true;
+            RenderToImage(secondary_window->GetFramebufferLayout());
+        }
+        secondary_window->PollEvents();
+    }
 #else
     isSecondaryWindow = false;
     RenderToWindow(main_present_window, layout, false, !secondaryWindowEnabled);

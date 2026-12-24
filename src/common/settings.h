@@ -541,6 +541,9 @@ struct Values {
     Setting<u32, true> touch_min_hold_ms{50, 0, 500, Keys::touch_min_hold_ms};
     // Separate windows (Vulkan): most frames per second the second window shows. 0: no limit
     Setting<u32, true> second_window_fps_limit{60, 0, 360, Keys::second_window_fps_limit};
+    // Separate windows (Vulkan): draw the second window as an image instead of with a swapchain,
+    // so that the driver does not hold up the main window
+    Setting<bool> second_window_as_image{true, Keys::second_window_as_image};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,
