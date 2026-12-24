@@ -238,7 +238,7 @@ void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& 
 }
 
 void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::FramebufferLayout& layout,
-                                    bool flipped) {
+                                    bool flipped, bool is_last) {
     if (!Settings::values.use_skip_duplicate_frames.GetValue() ||
         Core::PerfStats::game_frames_updated) {
         Frame* frame = nullptr;
@@ -247,14 +247,15 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
         // there and skip a frame instead of waiting for the monitor. Not with skipped duplicates,
         // as a skipped frame could then stay missing.
         if (isSecondaryWindow && !Settings::values.use_skip_duplicate_frames.GetValue()) {
-            constexpr auto min_interval = std::chrono::milliseconds{12};
+            // Somewhat shorter than a frame of the limit, so that uneven frames still count
+            const u32 fps_limit = Settings::values.second_window_fps_limit.GetValue();
+            const auto min_interval =
+                std::chrono::microseconds{fps_limit == 0 ? 0 : 720000 / fps_limit};
             const auto now = std::chrono::steady_clock::now();
             if (now - last_secondary_frame >= min_interval) {
                 frame = window.TryGetRenderFrame();
             }
             if (!frame) {
-                Core::PerfStats::game_frames_updated = false;
-                screenRendered = true; // The main window has already submitted the work
                 return;
             }
             last_secondary_frame = now;
@@ -278,7 +279,7 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
         DrawScreens(frame, layout, flipped);
         scheduler.Flush(frame->render_ready);
         window.Present(frame);
-        if ((secondaryWindowEnabled && isSecondaryWindow) || (!secondaryWindowEnabled)) {
+        if (is_last) {
             Core::PerfStats::game_frames_updated = false;
             screenRendered = true;
         }
@@ -1170,9 +1171,10 @@ void RendererVulkan::SwapBuffers() {
     const Layout::FramebufferLayout& layout = render_window.GetFramebufferLayout();
     PrepareRendertarget();
     RenderScreenshot();
-    isSecondaryWindow = false;
-    RenderToWindow(main_present_window, layout, false);
 #ifndef ANDROID
+    // The second window comes first. The present of a window is sent to the worker thread with the
+    // work that follows it: drawn after the main window, a second window that skips frames would
+    // make the main window appear early in one frame and late in the next.
     if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows) {
         ASSERT(secondary_window);
         const auto& secondary_layout = secondary_window->GetFramebufferLayout();
@@ -1181,9 +1183,14 @@ void RendererVulkan::SwapBuffers() {
                 *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
         }
         isSecondaryWindow = true;
-        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
+        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false, false);
         secondary_window->PollEvents();
     }
+    isSecondaryWindow = false;
+    RenderToWindow(main_present_window, layout, false, true);
+#else
+    isSecondaryWindow = false;
+    RenderToWindow(main_present_window, layout, false, !secondaryWindowEnabled);
 #endif
 
 #ifdef ANDROID
@@ -1194,7 +1201,7 @@ void RendererVulkan::SwapBuffers() {
                 *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
         }
         isSecondaryWindow = true;
-        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
+        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false, true);
         secondary_window->PollEvents();
     }
 #endif

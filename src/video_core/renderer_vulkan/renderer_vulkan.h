@@ -98,8 +98,9 @@ private:
     void RenderScreenshotWithStagingCopy();
     bool TryRenderScreenshotWithHostMemory();
     void PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout);
+    /// Draws and presents a window. is_last tells that no other window follows in this frame.
     void RenderToWindow(PresentWindow& window, const Layout::FramebufferLayout& layout,
-                        bool flipped);
+                        bool flipped, bool is_last);
 
     void DrawScreens(Frame* frame, const Layout::FramebufferLayout& layout, bool flipped);
     void DrawBottomScreen(const Layout::FramebufferLayout& layout,
