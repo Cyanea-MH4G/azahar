@@ -80,7 +80,7 @@ private:
 
     void CopyToSwapchain(Frame* frame);
 
-    /// Logs how even the presents of the main window are
+    /// Logs how even the presents are
     void UpdatePresentStats(bool is_paced, std::chrono::steady_clock::time_point present_start);
 
     vk::RenderPass CreateRenderpass();
@@ -113,7 +113,7 @@ private:
     bool blit_supported;
     bool use_present_thread{true};
     void* last_render_surface{};
-    bool is_main_window;
+    u32 window_index;
 
     struct PresentStats {
         std::chrono::steady_clock::time_point last_time{};

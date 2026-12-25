@@ -167,6 +167,11 @@ public:
         return fragment_shader_interlock;
     }
 
+    /// Returns true when VK_EXT_full_screen_exclusive is supported
+    bool IsFullScreenExclusiveSupported() const {
+        return full_screen_exclusive;
+    }
+
     /// Returns true when VK_KHR_image_format_list is supported
     bool IsImageFormatListSupported() const {
         return image_format_list;
@@ -350,6 +355,7 @@ protected:
     bool null_descriptor{};
     bool fragment_shader_interlock{};
     bool image_format_list{};
+    bool full_screen_exclusive{};
     bool create_renderpass2{};
     bool depth_stencil_resolve{};
     bool pipeline_creation_cache_control{};

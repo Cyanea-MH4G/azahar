@@ -131,8 +131,9 @@ public:
     void PollEvents() override;
     std::unique_ptr<Frontend::GraphicsContext> CreateSharedContext() const override;
     bool PresentsImages() const override {
-        return presents_images;
+        return image_widget != nullptr;
     }
+    void SetImageMode(bool enabled) override;
     void PresentImage(const u8* pixels, u32 width, u32 height, bool is_rgba) override;
 
     /// Puts a widget below the screen, or stops using it (nullptr). It is up to the caller to show
@@ -213,7 +214,10 @@ private:
     void InitializeSoftware();
 #endif
 
+    void UpdateImageMode();
+
     QWidget* child_widget = nullptr;
+    QWidget* image_widget = nullptr; ///< Shown instead of child_widget in the image mode
     QWidget* bottom_bar = nullptr;
 
     EmuThread* emu_thread;
@@ -225,7 +229,7 @@ private:
     static std::unique_ptr<Frontend::GraphicsContext> main_context;
 
     /// Images from the renderer, see PresentImage
-    bool presents_images = false;
+    std::atomic_bool image_mode = false;
     std::atomic_bool image_update_pending = false;
     std::mutex image_mutex; ///< Protects front_image
     QImage front_image;

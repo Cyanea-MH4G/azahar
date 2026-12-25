@@ -56,7 +56,19 @@ void Swapchain::Create(u32 width_, u32 height_, vk::SurfaceKHR surface_, bool lo
     const u32 queue_family_indices_count = exclusive ? 1u : 2u;
     const vk::SharingMode sharing_mode =
         exclusive ? vk::SharingMode::eExclusive : vk::SharingMode::eConcurrent;
+
+    // VkSurfaceFullScreenExclusiveInfoEXT, which is only declared with the Windows headers
+    struct FullScreenExclusiveInfo {
+        VkStructureType type = static_cast<VkStructureType>(1000255000);
+        void* next = nullptr;
+        s32 full_screen_exclusive = 2; // VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT
+    };
+    const FullScreenExclusiveInfo full_screen_info{};
+    const bool disallow_exclusive = instance.IsFullScreenExclusiveSupported() &&
+                                    !Settings::values.allow_exclusive_fullscreen.GetValue();
+
     const vk::SwapchainCreateInfoKHR swapchain_info = {
+        .pNext = disallow_exclusive ? &full_screen_info : nullptr,
         .surface = surface,
         .minImageCount = image_count,
         .imageFormat = surface_format.format,

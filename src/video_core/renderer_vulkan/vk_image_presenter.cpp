@@ -15,8 +15,8 @@
 namespace Vulkan {
 
 ImagePresenter::ImagePresenter(const Instance& instance_, Scheduler& scheduler_,
-                               PresentWindow& main_window_, Frontend::EmuWindow& window_)
-    : instance{instance_}, scheduler{scheduler_}, main_window{main_window_}, window{window_} {
+                               PresentWindow& main_window_)
+    : instance{instance_}, scheduler{scheduler_}, main_window{main_window_} {
     for (Slot& slot : slots) {
         free_queue.push(&slot);
     }
@@ -97,7 +97,7 @@ Frame* ImagePresenter::TryGetFrame(u32 width, u32 height) {
     return &slot->frame;
 }
 
-void ImagePresenter::Present() {
+void ImagePresenter::Present(Frontend::EmuWindow& window) {
     Slot* slot{};
     {
         std::scoped_lock lock{queue_mutex};
@@ -150,6 +150,7 @@ void ImagePresenter::Present() {
     });
 
     slot->tick = scheduler.CurrentTick();
+    slot->window = &window;
     std::scoped_lock lock{queue_mutex};
     present_queue.push(slot);
     present_cv.notify_one();
@@ -172,8 +173,8 @@ void ImagePresenter::PresentThread(std::stop_token token) {
 
         scheduler.GetMasterSemaphore()->Wait(slot->tick);
         vmaInvalidateAllocation(instance.GetAllocator(), slot->allocation, 0, VK_WHOLE_SIZE);
-        window.PresentImage(static_cast<const u8*>(slot->mapped), slot->frame.width,
-                            slot->frame.height, is_rgba);
+        slot->window->PresentImage(static_cast<const u8*>(slot->mapped), slot->frame.width,
+                                   slot->frame.height, is_rgba);
 
         std::scoped_lock lock{queue_mutex};
         free_queue.push(slot);

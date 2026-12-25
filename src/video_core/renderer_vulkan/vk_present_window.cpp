@@ -102,21 +102,20 @@ bool CanBlitToSwapchain(const vk::PhysicalDevice& physical_device, vk::Format fo
 } // Anonymous namespace
 
 PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& instance_,
-                             Scheduler& scheduler_, bool low_refresh_rate_, u32 window_index)
+                             Scheduler& scheduler_, bool low_refresh_rate_, u32 window_index_)
     : emu_window{emu_window_}, instance{instance_}, scheduler{scheduler_},
       low_refresh_rate{low_refresh_rate_},
       surface{CreateSurface(instance.GetInstance(), emu_window)}, next_surface{surface},
       swapchain{instance, emu_window.GetFramebufferLayout().width,
                 emu_window.GetFramebufferLayout().height, surface, low_refresh_rate_},
-      window_queue{instance.GetPresentQueue(window_index)},
+      window_queue{instance.GetPresentQueue(window_index_)},
       window_queue_mutex{window_queue == instance.GetGraphicsQueue() ? scheduler.submit_mutex
                                                                      : own_queue_mutex},
       present_renderpass{CreateRenderpass()}, vsync_enabled{Settings::values.use_vsync.GetValue()},
       blit_supported{
           CanBlitToSwapchain(instance.GetPhysicalDevice(), swapchain.GetSurfaceFormat().format)},
       use_present_thread{Settings::values.async_presentation.GetValue()},
-      last_render_surface{emu_window.GetWindowInfo().render_surface},
-      is_main_window{window_index == 0} {
+      last_render_surface{emu_window.GetWindowInfo().render_surface}, window_index{window_index_} {
 
     const u32 num_images = swapchain.GetImageCount();
     const vk::Device device = instance.GetDevice();
@@ -549,9 +548,7 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
         std::scoped_lock submit_lock{window_queue_mutex, recreate_surface_mutex};
         swapchain.Present(window_queue);
     }
-    if (is_main_window) {
-        UpdatePresentStats(is_paced, present_start);
-    }
+    UpdatePresentStats(is_paced, present_start);
 }
 
 void PresentWindow::UpdatePresentStats(bool is_paced,
@@ -587,9 +584,9 @@ void PresentWindow::UpdatePresentStats(bool is_paced,
     const double deviation =
         std::sqrt(std::max(stats.sum_squares / stats.count - mean * mean, 0.0));
     LOG_INFO(Render_Vulkan,
-             "Presents of the main window: {} frames, {} held, interval {:.3f} ms, deviation "
+             "Presents of window {}: {} frames, {} held, interval {:.3f} ms, deviation "
              "{:.3f} ms, {} changed by over 2 ms, present call {:.3f} ms (max {:.3f})",
-             stats.count, stats.paced, mean, deviation, stats.uneven,
+             window_index, stats.count, stats.paced, mean, deviation, stats.uneven,
              stats.present_sum_ms / stats.count, stats.present_max_ms);
     stats = {.last_time = present_start, .last_interval_ms = interval_ms};
 }

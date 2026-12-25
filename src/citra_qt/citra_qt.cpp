@@ -2980,6 +2980,15 @@ void GMainWindow::MoveStatusBar(bool to_second_window) {
     secondary_window->OnFramebufferSizeChanged();
 }
 
+void GMainWindow::UpdateStatusBarPosition() {
+    // With the bottom screen, which is in the main window if the screens are swapped
+    MoveStatusBar(emulation_running &&
+                  Settings::values.layout_option.GetValue() ==
+                      Settings::LayoutOption::SeparateWindows &&
+                  !Settings::values.swap_screen.GetValue() &&
+                  UISettings::values.status_bar_on_second_window.GetValue());
+}
+
 void GMainWindow::FitStatusBar() {
     if (!status_bar_moved) {
         return;
@@ -2996,7 +3005,7 @@ void GMainWindow::UpdateSecondaryWindowVisibility() {
     }
     const bool is_separate =
         Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
-    MoveStatusBar(is_separate && UISettings::values.status_bar_on_second_window.GetValue());
+    UpdateStatusBarPosition();
     if (is_separate) {
         secondary_window->restoreGeometry(UISettings::values.secondarywindow_geometry);
         secondary_window->show();
@@ -3140,6 +3149,7 @@ void GMainWindow::ToggleScreenLayout() {
 void GMainWindow::OnSwapScreens() {
     Settings::values.swap_screen = ui->action_Screen_Layout_Swap_Screens->isChecked();
     system.ApplySettings();
+    UpdateStatusBarPosition();
 }
 
 void GMainWindow::OnRotateScreens() {

@@ -103,8 +103,8 @@ private:
     void RenderToWindow(PresentWindow& window, const Layout::FramebufferLayout& layout,
                         bool flipped, bool is_last);
 
-    /// Draws the second window and shows it without a swapchain.
-    void RenderToImage(const Layout::FramebufferLayout& layout);
+    /// Draws a window and shows it without a swapchain.
+    void RenderToImage(Frontend::EmuWindow& window, const Layout::FramebufferLayout& layout);
 
     /// Whether the frame limit of the second window lets it show a frame now.
     bool IsSecondWindowDue(std::chrono::steady_clock::time_point now) const;

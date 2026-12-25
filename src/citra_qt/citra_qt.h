@@ -307,6 +307,7 @@ private slots:
     void UpdateSecondaryWindowVisibility();
     /// Shows the status bar in the second window or in the main window
     void MoveStatusBar(bool to_second_window);
+    void UpdateStatusBarPosition();
     void FitStatusBar();
     void ToggleScreenLayout();
     void OnSwapScreens();

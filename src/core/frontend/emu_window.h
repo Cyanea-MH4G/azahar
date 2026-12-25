@@ -269,11 +269,17 @@ public:
         return true;
     }
 
-    /// Whether the renderer gives finished images to this window (see PresentImage) instead of
+    /// Whether the renderer can give finished images to this window (see PresentImage) instead of
     /// presenting to its render surface.
     virtual bool PresentsImages() const {
         return false;
     }
+
+    /**
+     * Sets whether images or the render surface are shown. Only for windows that can show images.
+     * @note This is called from the emulation thread in every frame.
+     */
+    virtual void SetImageMode(bool enabled) {}
 
     /**
      * Shows an image with 4 bytes per pixel and no padding.

@@ -39,18 +39,20 @@ class ImagePresenter {
         VmaAllocation allocation{};
         void* mapped{};
         u64 tick{};
+        Frontend::EmuWindow* window{};
     };
 
 public:
     explicit ImagePresenter(const Instance& instance, Scheduler& scheduler,
-                            PresentWindow& main_window, Frontend::EmuWindow& window);
+                            PresentWindow& main_window);
     ~ImagePresenter();
 
     /// Returns a frame of the given size to draw to, or nullptr if all of them are still in use.
     Frame* TryGetFrame(u32 width, u32 height);
 
-    /// Records the copy of the frame TryGetFrame returned. The caller must flush the scheduler.
-    void Present();
+    /// Records the copy of the frame TryGetFrame returned, which is then shown in the window. The
+    /// caller must flush the scheduler.
+    void Present(Frontend::EmuWindow& window);
 
 private:
     void DestroyBuffer(Slot& slot);
@@ -59,7 +61,6 @@ private:
     const Instance& instance;
     Scheduler& scheduler;
     PresentWindow& main_window;
-    Frontend::EmuWindow& window;
     std::array<Slot, NumSlots> slots;
     std::queue<Slot*> free_queue;
     std::queue<Slot*> present_queue;

@@ -574,12 +574,29 @@ void GRenderWindow::PresentImage(const u8* pixels, u32 width, u32 height, bool i
             this,
             [this] {
                 image_update_pending = false;
-                if (child_widget) {
-                    child_widget->update();
+                if (image_widget) {
+                    image_widget->update();
                 }
             },
             Qt::QueuedConnection);
     }
+}
+
+void GRenderWindow::SetImageMode(bool enabled) {
+    if (!image_widget || image_mode.exchange(enabled) == enabled) {
+        return;
+    }
+    QMetaObject::invokeMethod(this, &GRenderWindow::UpdateImageMode, Qt::QueuedConnection);
+}
+
+void GRenderWindow::UpdateImageMode() {
+    if (!image_widget) {
+        return;
+    }
+    // Hide first, both would share the space otherwise
+    const bool enabled = image_mode;
+    (enabled ? child_widget : image_widget)->hide();
+    (enabled ? image_widget : child_widget)->show();
 }
 
 void GRenderWindow::PaintImage(QWidget& widget) {
@@ -776,7 +793,6 @@ bool GRenderWindow::InitRenderTarget() {
     }
 
     first_frame = false;
-    presents_images = false;
 
     const auto graphics_api = Settings::GetWorkingGraphicsAPI();
     switch (graphics_api) {
@@ -823,6 +839,11 @@ bool GRenderWindow::InitRenderTarget() {
 
     // Above the bottom bar, and with all of the space the bar does not need
     static_cast<QBoxLayout*>(layout())->insertWidget(0, child_widget, 1);
+    if (image_widget) {
+        static_cast<QBoxLayout*>(layout())->insertWidget(0, image_widget, 1);
+        image_mode = is_secondary && !Settings::values.swap_screen.GetValue();
+        UpdateImageMode();
+    }
     // Reset minimum required size to avoid resizing issues on the main window after restarting.
     setMinimumSize(1, 1);
 
@@ -839,6 +860,11 @@ void GRenderWindow::ReleaseRenderTarget() {
         layout()->removeWidget(child_widget);
         child_widget->deleteLater();
         child_widget = nullptr;
+    }
+    if (image_widget) {
+        layout()->removeWidget(image_widget);
+        image_widget->deleteLater();
+        image_widget = nullptr;
     }
     main_context.reset();
 }
@@ -938,12 +964,9 @@ bool GRenderWindow::LoadOpenGL() {
 
 #ifdef ENABLE_VULKAN
 void GRenderWindow::InitializeVulkan() {
-    if (is_secondary && Settings::values.second_window_as_image.GetValue()) {
-        presents_images = true;
+    if (Settings::values.second_window_as_image.GetValue()) {
         front_image = QImage();
-        child_widget = new ImageRenderWidget(this);
-        main_context = std::make_unique<DummyContext>();
-        return;
+        image_widget = new ImageRenderWidget(this);
     }
     auto child = new VulkanRenderWidget(this);
     child_widget = child;

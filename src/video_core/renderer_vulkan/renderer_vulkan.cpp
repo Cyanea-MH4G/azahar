@@ -246,14 +246,15 @@ bool RendererVulkan::IsSecondWindowDue(std::chrono::steady_clock::time_point now
     return now - last_secondary_frame >= min_interval;
 }
 
-void RendererVulkan::RenderToImage(const Layout::FramebufferLayout& layout) {
+void RendererVulkan::RenderToImage(Frontend::EmuWindow& window,
+                                   const Layout::FramebufferLayout& layout) {
     const auto now = std::chrono::steady_clock::now();
     if (!IsSecondWindowDue(now)) {
         return;
     }
     if (!secondary_image_presenter) {
-        secondary_image_presenter = std::make_unique<ImagePresenter>(
-            instance, scheduler, main_present_window, *secondary_window);
+        secondary_image_presenter =
+            std::make_unique<ImagePresenter>(instance, scheduler, main_present_window);
     }
     Frame* const frame = secondary_image_presenter->TryGetFrame(layout.width, layout.height);
     if (!frame) {
@@ -262,7 +263,7 @@ void RendererVulkan::RenderToImage(const Layout::FramebufferLayout& layout) {
     last_secondary_frame = now;
 
     DrawScreens(frame, layout, false);
-    secondary_image_presenter->Present();
+    secondary_image_presenter->Present(window);
     scheduler.Flush();
 }
 
@@ -1214,34 +1215,54 @@ void RendererVulkan::SwapBuffers() {
     const bool separate_windows =
         Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
     ASSERT(!separate_windows || secondary_window);
-    const bool second_as_image = separate_windows && secondary_window->PresentsImages();
+    const bool one_as_image =
+        separate_windows && render_window.PresentsImages() && secondary_window->PresentsImages();
     const bool has_new_frame = !Settings::values.use_skip_duplicate_frames.GetValue() ||
                                Core::PerfStats::game_frames_updated;
-
-    // The second window comes first. The present of a window is sent to the worker thread with the
-    // work that follows it: drawn after the main window, a second window that skips frames would
-    // make the main window appear early in one frame and late in the next.
-    if (separate_windows && !second_as_image) {
-        const auto& secondary_layout = secondary_window->GetFramebufferLayout();
+    const auto get_secondary_present_window = [&]() -> PresentWindow& {
         if (!secondary_present_window_ptr) {
             secondary_present_window_ptr = std::make_unique<PresentWindow>(
                 *secondary_window, instance, scheduler, IsLowRefreshRate(), 1);
         }
-        isSecondaryWindow = true;
-        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false, false);
-        secondary_window->PollEvents();
-    }
-    isSecondaryWindow = false;
-    RenderToWindow(main_present_window, layout, false, true);
-    if (second_as_image) {
-        // Hand over the present of the main window now, in every frame, so that it does not depend
-        // on whether the second window is drawn
+        return *secondary_present_window_ptr;
+    };
+
+    if (one_as_image) {
+        // The window with the top screen gets every frame through its swapchain, the one with the
+        // bottom screen gets images
+        const bool is_swapped = Settings::values.swap_screen.GetValue();
+        const auto& secondary_layout = secondary_window->GetFramebufferLayout();
+        render_window.SetImageMode(is_swapped);
+        secondary_window->SetImageMode(!is_swapped);
+
+        isSecondaryWindow = false; // Neither limited nor skipped
+        if (is_swapped) {
+            RenderToWindow(get_secondary_present_window(), secondary_layout, false, true);
+        } else {
+            RenderToWindow(main_present_window, layout, false, true);
+        }
+        // Hand over the present now, in every frame, so that it does not depend on whether the
+        // other window is drawn
         scheduler.DispatchWork();
         if (has_new_frame) {
             isSecondaryWindow = true;
-            RenderToImage(secondary_window->GetFramebufferLayout());
+            RenderToImage(is_swapped ? render_window : *secondary_window,
+                          is_swapped ? layout : secondary_layout);
         }
         secondary_window->PollEvents();
+    } else {
+        // The second window comes first. The present of a window is sent to the worker thread with
+        // the work that follows it: drawn after the main window, a second window that skips frames
+        // would make the main window appear early in one frame and late in the next.
+        if (separate_windows) {
+            isSecondaryWindow = true;
+            RenderToWindow(get_secondary_present_window(), secondary_window->GetFramebufferLayout(),
+                           false, false);
+            secondary_window->PollEvents();
+        }
+        render_window.SetImageMode(false);
+        isSecondaryWindow = false;
+        RenderToWindow(main_present_window, layout, false, true);
     }
 #else
     isSecondaryWindow = false;

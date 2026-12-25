@@ -20,6 +20,7 @@ foreach(KEY IN ITEMS
     "second_window_fps_limit"
     "second_window_as_image"
     "present_pacing"
+    "allow_exclusive_fullscreen"
     "audio_buffer_samples"
     "is_new_3ds"
     "lle_applets"
