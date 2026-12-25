@@ -239,6 +239,27 @@ void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& 
     });
 }
 
+const Layout::FramebufferLayout& RendererVulkan::WindowLayout::Update(
+    const void* window_, const Layout::FramebufferLayout& layout) {
+    const auto now = std::chrono::steady_clock::now();
+    const bool is_other_window = window != window_;
+    if (!is_other_window && (layout.width != width || layout.height != height)) {
+        resize_time = now;
+    }
+    window = window_;
+    width = layout.width;
+    height = layout.height;
+    if (is_other_window || (shown.width == width && shown.height == height) ||
+        now - resize_time >= std::chrono::milliseconds{150}) {
+        shown = layout;
+    }
+    return shown;
+}
+
+bool RendererVulkan::WindowLayout::IsResizing() const {
+    return std::chrono::steady_clock::now() - resize_time < std::chrono::milliseconds{700};
+}
+
 bool RendererVulkan::IsSecondWindowDue(std::chrono::steady_clock::time_point now) const {
     // Somewhat shorter than a frame of the limit, so that uneven frames still count
     const u32 fps_limit = Settings::values.second_window_fps_limit.GetValue();
@@ -286,14 +307,25 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
             }
             last_secondary_frame = now;
         }
+        // The swapchain is made again and again while the window is resized. Skip frames then
+        // instead of waiting for it, or the sound breaks up.
+        if (!isSecondaryWindow && full_layout.IsResizing()) {
+            frame = window.TryGetRenderFrame();
+            if (!frame) {
+                return;
+            }
+        }
 #endif
         if (!frame) {
             frame = window.GetRenderFrame();
         }
 
         if (layout.width != frame->width || layout.height != frame->height) {
+#if defined(ANDROID) || defined(HAVE_LIBRETRO)
             window.WaitPresent();
             scheduler.Finish();
+#endif
+            // The frame was presented before, so nothing uses it anymore
             window.RecreateFrame(frame, layout.width, layout.height);
         }
 
@@ -1237,17 +1269,20 @@ void RendererVulkan::SwapBuffers() {
 
         isSecondaryWindow = false; // Neither limited nor skipped
         if (is_swapped) {
-            RenderToWindow(get_secondary_present_window(), secondary_layout, false, true);
+            RenderToWindow(get_secondary_present_window(),
+                           full_layout.Update(secondary_window, secondary_layout), false, true);
         } else {
-            RenderToWindow(main_present_window, layout, false, true);
+            RenderToWindow(main_present_window, full_layout.Update(&render_window, layout), false,
+                           true);
         }
         // Hand over the present now, in every frame, so that it does not depend on whether the
         // other window is drawn
         scheduler.DispatchWork();
         if (has_new_frame) {
             isSecondaryWindow = true;
-            RenderToImage(is_swapped ? render_window : *secondary_window,
-                          is_swapped ? layout : secondary_layout);
+            Frontend::EmuWindow& window = is_swapped ? render_window : *secondary_window;
+            RenderToImage(window,
+                          image_layout.Update(&window, is_swapped ? layout : secondary_layout));
         }
         secondary_window->PollEvents();
     } else {
@@ -1262,7 +1297,8 @@ void RendererVulkan::SwapBuffers() {
         }
         render_window.SetImageMode(false);
         isSecondaryWindow = false;
-        RenderToWindow(main_present_window, layout, false, true);
+        RenderToWindow(main_present_window, full_layout.Update(&render_window, layout), false,
+                       true);
     }
 #else
     isSecondaryWindow = false;

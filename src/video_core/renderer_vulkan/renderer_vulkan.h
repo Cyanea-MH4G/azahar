@@ -7,6 +7,7 @@
 #include <chrono>
 #include "common/common_types.h"
 #include "common/math_util.h"
+#include "core/frontend/framebuffer_layout.h"
 #include "video_core/renderer_base.h"
 #ifdef HAVE_LIBRETRO
 #include "citra_libretro/libretro_vk.h"
@@ -29,10 +30,6 @@ class MemorySystem;
 
 namespace Pica {
 class PicaCore;
-}
-
-namespace Layout {
-struct FramebufferLayout;
 }
 
 namespace VideoCore {
@@ -106,6 +103,20 @@ private:
     /// Draws a window and shows it without a swapchain.
     void RenderToImage(Frontend::EmuWindow& window, const Layout::FramebufferLayout& layout);
 
+    /// The layout a window is drawn with. While the window is being resized the size stays the same
+    /// (the picture is stretched), as new images in every frame would hold up the emulation.
+    struct WindowLayout {
+        const void* window{};
+        Layout::FramebufferLayout shown{};
+        u32 width{};
+        u32 height{};
+        std::chrono::steady_clock::time_point resize_time{};
+
+        const Layout::FramebufferLayout& Update(const void* window,
+                                                const Layout::FramebufferLayout& layout);
+        bool IsResizing() const;
+    };
+
     /// Whether the frame limit of the second window lets it show a frame now.
     bool IsSecondWindowDue(std::chrono::steady_clock::time_point now) const;
 
@@ -165,6 +176,8 @@ private:
     bool secondaryWindowEnabled;
     bool screenRendered;
     std::chrono::steady_clock::time_point last_secondary_frame{};
+    WindowLayout full_layout;  ///< Of the window that gets every frame
+    WindowLayout image_layout; ///< Of the window that gets images
     u64 previous_game_frame_tick{};
 };
 
