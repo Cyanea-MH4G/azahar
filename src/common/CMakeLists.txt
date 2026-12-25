@@ -65,6 +65,8 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     play_time_manager.cpp
     play_time_manager.h
     polyfill_thread.h
+    precise_sleep.cpp
+    precise_sleep.h
     precompiled_headers.h
     quaternion.h
     ring_buffer.h

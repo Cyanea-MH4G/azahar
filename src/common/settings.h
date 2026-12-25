@@ -544,6 +544,10 @@ struct Values {
     // Separate windows (Vulkan): draw the second window as an image instead of with a swapchain,
     // so that the driver does not hold up the main window
     Setting<bool> second_window_as_image{true, Keys::second_window_as_image};
+    // Vulkan: hold a finished frame of the main window until the time the frame limiter has for it,
+    // so that the frames appear at even intervals. Adds less than one frame of delay.
+    // 0: off, 1: with separate windows, 2: always
+    Setting<u32, true> present_pacing{1, 0, 2, Keys::present_pacing};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

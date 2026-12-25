@@ -19,6 +19,7 @@ foreach(KEY IN ITEMS
     "touch_min_hold_ms"
     "second_window_fps_limit"
     "second_window_as_image"
+    "present_pacing"
     "audio_buffer_samples"
     "is_new_3ds"
     "lle_applets"

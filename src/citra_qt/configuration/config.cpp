@@ -504,6 +504,7 @@ void QtConfig::ReadCoreValues() {
         ReadBasicSetting(Settings::values.touch_min_hold_ms);
         ReadBasicSetting(Settings::values.second_window_fps_limit);
         ReadBasicSetting(Settings::values.second_window_as_image);
+        ReadBasicSetting(Settings::values.present_pacing);
         ReadBasicSetting(Settings::values.use_cpu_jit);
         ReadBasicSetting(Settings::values.use_fastinterp);
         ReadBasicSetting(Settings::values.delay_start_for_lle_modules);
@@ -1131,6 +1132,7 @@ void QtConfig::SaveCoreValues() {
         WriteBasicSetting(Settings::values.touch_min_hold_ms);
         WriteBasicSetting(Settings::values.second_window_fps_limit);
         WriteBasicSetting(Settings::values.second_window_as_image);
+        WriteBasicSetting(Settings::values.present_pacing);
         WriteBasicSetting(Settings::values.use_cpu_jit);
         WriteBasicSetting(Settings::values.use_fastinterp);
         WriteBasicSetting(Settings::values.delay_start_for_lle_modules);

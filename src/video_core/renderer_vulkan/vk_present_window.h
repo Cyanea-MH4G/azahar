@@ -5,6 +5,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <mutex>
 #include <queue>
@@ -34,6 +35,8 @@ struct Frame {
     vk::Semaphore render_ready;
     vk::Fence present_done;
     vk::CommandBuffer cmdbuf;
+    /// Earliest time to present the frame, unset to present it right away
+    std::chrono::steady_clock::time_point present_time;
 };
 
 class PresentWindow final {
@@ -77,6 +80,9 @@ private:
 
     void CopyToSwapchain(Frame* frame);
 
+    /// Logs how even the presents of the main window are
+    void UpdatePresentStats(bool is_paced, std::chrono::steady_clock::time_point present_start);
+
     vk::RenderPass CreateRenderpass();
 
 private:
@@ -107,6 +113,19 @@ private:
     bool blit_supported;
     bool use_present_thread{true};
     void* last_render_surface{};
+    bool is_main_window;
+
+    struct PresentStats {
+        std::chrono::steady_clock::time_point last_time{};
+        double last_interval_ms{};
+        u32 count{};
+        u32 paced{};
+        u32 uneven{};
+        double sum_ms{};
+        double sum_squares{};
+        double present_sum_ms{};
+        double present_max_ms{};
+    } present_stats;
 };
 
 } // namespace Vulkan

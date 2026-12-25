@@ -2,7 +2,11 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <algorithm>
+#include <cmath>
+#include "common/logging/log.h"
 #include "common/microprofile.h"
+#include "common/precise_sleep.h"
 #include "common/settings.h"
 #include "common/thread.h"
 #include "core/frontend/emu_window.h"
@@ -111,7 +115,8 @@ PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& i
       blit_supported{
           CanBlitToSwapchain(instance.GetPhysicalDevice(), swapchain.GetSurfaceFormat().format)},
       use_present_thread{Settings::values.async_presentation.GetValue()},
-      last_render_surface{emu_window.GetWindowInfo().render_surface} {
+      last_render_surface{emu_window.GetWindowInfo().render_surface},
+      is_main_window{window_index == 0} {
 
     const u32 num_images = swapchain.GetImageCount();
     const vk::Device device = instance.GetDevice();
@@ -522,16 +527,71 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
         .pSignalSemaphores = &present_ready,
     };
 
-    std::scoped_lock submit_lock{window_queue_mutex, recreate_surface_mutex};
-
-    try {
-        window_queue.submit(submit_info, frame->present_done);
-    } catch (vk::DeviceLostError& err) {
-        LOG_CRITICAL(Render_Vulkan, "Device lost during present submit: {}", err.what());
-        UNREACHABLE();
+    {
+        std::scoped_lock submit_lock{window_queue_mutex, recreate_surface_mutex};
+        try {
+            window_queue.submit(submit_info, frame->present_done);
+        } catch (vk::DeviceLostError& err) {
+            LOG_CRITICAL(Render_Vulkan, "Device lost during present submit: {}", err.what());
+            UNREACHABLE();
+        }
     }
 
-    swapchain.Present(window_queue);
+    // The GPU finishes the frame during this wait, so only the present is left to do on time
+    const bool is_paced =
+        use_present_thread && frame->present_time != std::chrono::steady_clock::time_point{};
+    if (is_paced) {
+        Common::PreciseSleepUntil(frame->present_time);
+    }
+
+    const auto present_start = std::chrono::steady_clock::now();
+    {
+        std::scoped_lock submit_lock{window_queue_mutex, recreate_surface_mutex};
+        swapchain.Present(window_queue);
+    }
+    if (is_main_window) {
+        UpdatePresentStats(is_paced, present_start);
+    }
+}
+
+void PresentWindow::UpdatePresentStats(bool is_paced,
+                                       std::chrono::steady_clock::time_point present_start) {
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+    constexpr u32 frames_per_log = 1200;
+
+    auto& stats = present_stats;
+    const double present_ms =
+        Milliseconds{std::chrono::steady_clock::now() - present_start}.count();
+    const double interval_ms = Milliseconds{present_start - stats.last_time}.count();
+    stats.last_time = present_start;
+    if (interval_ms > 200.0) {
+        return; // The first frame, or the game was paused
+    }
+
+    // Compare with the interval before, the frame rate is not known here
+    if (std::abs(interval_ms - stats.last_interval_ms) > 2.0) {
+        stats.uneven++;
+    }
+    stats.last_interval_ms = interval_ms;
+    stats.count++;
+    stats.paced += is_paced ? 1 : 0;
+    stats.sum_ms += interval_ms;
+    stats.sum_squares += interval_ms * interval_ms;
+    stats.present_sum_ms += present_ms;
+    stats.present_max_ms = std::max(stats.present_max_ms, present_ms);
+    if (stats.count < frames_per_log) {
+        return;
+    }
+
+    const double mean = stats.sum_ms / stats.count;
+    const double deviation =
+        std::sqrt(std::max(stats.sum_squares / stats.count - mean * mean, 0.0));
+    LOG_INFO(Render_Vulkan,
+             "Presents of the main window: {} frames, {} held, interval {:.3f} ms, deviation "
+             "{:.3f} ms, {} changed by over 2 ms, present call {:.3f} ms (max {:.3f})",
+             stats.count, stats.paced, mean, deviation, stats.uneven,
+             stats.present_sum_ms / stats.count, stats.present_max_ms);
+    stats = {.last_time = present_start, .last_interval_ms = interval_ms};
 }
 
 vk::RenderPass PresentWindow::CreateRenderpass() {

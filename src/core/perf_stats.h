@@ -194,6 +194,12 @@ public:
 
     void DoFrameLimiting(std::chrono::microseconds current_system_time_us);
 
+    /**
+     * Returns how long DoFrameLimiting would wait if it was called now with the given time, or zero
+     * if it would not wait. Must be called from the emulation thread.
+     */
+    std::chrono::microseconds PredictWait(std::chrono::microseconds current_system_time_us) const;
+
     bool IsFrameAdvancing() const;
     /**
      * Sets whether frame advancing is enabled or not.

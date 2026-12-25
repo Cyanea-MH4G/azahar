@@ -283,6 +283,19 @@ void FrameLimiter::DoFrameLimiting(microseconds current_system_time_us) {
     previous_walltime = now;
 }
 
+microseconds FrameLimiter::PredictWait(microseconds current_system_time_us) const {
+    if (frame_advancing_enabled || Settings::GetFrameLimit() == 0) {
+        return microseconds::zero();
+    }
+    const double sleep_scale = Settings::GetFrameLimit() / 100.0;
+    const auto frame_time = duration_cast<microseconds>(
+        std::chrono::duration<double, std::chrono::microseconds::period>(
+            (current_system_time_us - previous_system_time_us) / sleep_scale));
+    const auto wait = frame_limiting_delta_err + frame_time -
+                      duration_cast<microseconds>(Clock::now() - previous_walltime);
+    return std::clamp(wait, microseconds::zero(), frame_time);
+}
+
 bool FrameLimiter::IsFrameAdvancing() const {
     return frame_advancing_enabled;
 }

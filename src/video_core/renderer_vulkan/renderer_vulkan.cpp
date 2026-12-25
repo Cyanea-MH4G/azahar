@@ -8,6 +8,7 @@
 #include "common/microprofile.h"
 #include "common/settings.h"
 #include "core/core.h"
+#include "core/core_timing.h"
 #include "core/frontend/emu_window.h"
 #include "video_core/gpu.h"
 #include "video_core/pica/pica_core.h"
@@ -302,6 +303,20 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
 
         DrawScreens(frame, layout, flipped);
         scheduler.Flush(frame->render_ready);
+#if !defined(ANDROID) && !defined(HAVE_LIBRETRO)
+        frame->present_time = {};
+        const u32 pacing = Settings::values.present_pacing.GetValue();
+        const bool is_separate =
+            Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
+        if (!isSecondaryWindow && !Settings::values.use_vsync.GetValue() &&
+            (pacing == 2 || (pacing == 1 && is_separate))) {
+            const auto wait =
+                system.frame_limiter.PredictWait(system.CoreTiming().GetGlobalTimeUs());
+            if (wait > std::chrono::microseconds::zero()) {
+                frame->present_time = std::chrono::steady_clock::now() + wait;
+            }
+        }
+#endif
         window.Present(frame);
         if (is_last) {
             Core::PerfStats::game_frames_updated = false;
