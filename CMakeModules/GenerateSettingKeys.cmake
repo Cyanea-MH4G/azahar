@@ -248,6 +248,7 @@ if (ENABLE_QT)
         "showFilterBar"
         "showStatusBar"
         "status_bar_on_second_window"
+        "fullscreen_border"
         "show_advanced_frametime_info"
         "confirmClose"
         "saveStateWarning"

@@ -548,9 +548,9 @@ struct Values {
     // so that the frames appear at even intervals. Adds less than one frame of delay.
     // 0: off, 1: with separate windows, 2: always
     Setting<u32, true> present_pacing{1, 0, 2, Keys::present_pacing};
-    // Vulkan on Windows: let the driver take over the monitor in fullscreen. The screen turns black
-    // for a moment then when another window is used.
-    Setting<bool> allow_exclusive_fullscreen{false, Keys::allow_exclusive_fullscreen};
+    // Vulkan on Windows: leave exclusive fullscreen to the driver. When it is disallowed, the NVIDIA
+    // driver holds up every present by about 6 ms, also in a window (80 instead of 120 fps).
+    Setting<bool> allow_exclusive_fullscreen{true, Keys::allow_exclusive_fullscreen};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,

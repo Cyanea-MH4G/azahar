@@ -30,6 +30,7 @@
 #include <unistd.h> // for chdir
 #endif
 #ifdef _WIN32
+#include <qpa/qplatformwindow_p.h>
 #include <shlobj.h>
 #include <windows.h>
 #else
@@ -1053,6 +1054,9 @@ void GMainWindow::SetDefaultUIGeometry() {
 
 void GMainWindow::RestoreUIState() {
     restoreGeometry(UISettings::values.geometry);
+    if (isFullScreen()) {
+        setWindowState(windowState() & ~Qt::WindowFullScreen);
+    }
     restoreState(UISettings::values.state);
     render_window->restoreGeometry(UISettings::values.renderwindow_geometry);
     secondary_window->restoreGeometry(UISettings::values.secondarywindow_geometry);
@@ -2879,6 +2883,25 @@ void GMainWindow::ToggleFullscreen() {
     }
 }
 
+// The graphics driver shows a window that covers the monitor exactly without the windows on top of it
+static void PrepareFullscreen([[maybe_unused]] QWidget* widget) {
+#ifdef _WIN32
+    if (QWindow* window = widget->windowHandle()) {
+        if (auto* native = window->nativeInterface<QNativeInterface::Private::QWindowsWindow>()) {
+            native->setHasBorderInFullScreen(UISettings::values.fullscreen_border.GetValue());
+        }
+    }
+#endif
+}
+
+// A geometry that was saved in fullscreen must not bring a window back to fullscreen
+static void RestoreWindowGeometry(QWidget* widget, const QByteArray& geometry) {
+    widget->restoreGeometry(geometry);
+    if (widget->isFullScreen()) {
+        widget->setWindowState(widget->windowState() & ~Qt::WindowFullScreen);
+    }
+}
+
 void GMainWindow::ToggleSecondaryFullscreen() {
     if (!emulation_running) {
         return;
@@ -2895,13 +2918,16 @@ void GMainWindow::ToggleSecondaryFullscreen() {
 #endif
         UISettings::values.secondarywindow_geometry = secondary_window->saveGeometry();
         LOG_INFO(Frontend, "Attempting to fullscreen secondary window");
+        PrepareFullscreen(secondary_window);
         secondary_window->showFullScreen();
     }
 }
 
 void GMainWindow::ShowFullscreen() {
     if (ui->action_Single_Window_Mode->isChecked()) {
-        UISettings::values.geometry = saveGeometry();
+        if (!isFullScreen()) {
+            UISettings::values.geometry = saveGeometry();
+        }
         ui->menubar->hide();
         if (!status_bar_moved) {
             status_bar->hide();
@@ -2909,12 +2935,14 @@ void GMainWindow::ShowFullscreen() {
 #ifdef NEEDS_ROUND_CORNERS_FIX
         WindowCornerManager::instance().blockRoundedCorners(this, true);
 #endif
+        PrepareFullscreen(this);
         showFullScreen();
     } else {
         UISettings::values.renderwindow_geometry = render_window->saveGeometry();
 #ifdef NEEDS_ROUND_CORNERS_FIX
         WindowCornerManager::instance().blockRoundedCorners(render_window, true);
 #endif
+        PrepareFullscreen(render_window);
         render_window->showFullScreen();
     }
 }
@@ -2927,13 +2955,13 @@ void GMainWindow::HideFullscreen() {
         WindowCornerManager::instance().blockRoundedCorners(this, false);
 #endif
         showNormal();
-        restoreGeometry(UISettings::values.geometry);
+        RestoreWindowGeometry(this, UISettings::values.geometry);
     } else {
 #ifdef NEEDS_ROUND_CORNERS_FIX
         WindowCornerManager::instance().blockRoundedCorners(render_window, false);
 #endif
         render_window->showNormal();
-        render_window->restoreGeometry(UISettings::values.renderwindow_geometry);
+        RestoreWindowGeometry(render_window, UISettings::values.renderwindow_geometry);
     }
 }
 

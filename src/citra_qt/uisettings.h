@@ -86,6 +86,8 @@ struct Values {
     // Separate windows: show the status bar in the second window (config file only)
     Settings::Setting<bool> status_bar_on_second_window{
         true, Settings::Keys::status_bar_on_second_window};
+    // Windows: a border of one pixel in fullscreen, so that windows on top of it stay visible
+    Settings::Setting<bool> fullscreen_border{false, Settings::Keys::fullscreen_border};
     Settings::Setting<bool> show_advanced_frametime_info{
         false, Settings::Keys::show_advanced_frametime_info};
 
