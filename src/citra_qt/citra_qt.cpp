@@ -436,7 +436,8 @@ GMainWindow::GMainWindow(Core::System& system_)
     }
     setAcceptDrops(true);
     ui->setupUi(this);
-    statusBar()->hide();
+    status_bar = statusBar();
+    status_bar->hide();
 
     default_theme_paths = QIcon::themeSearchPaths();
     UpdateUITheme();
@@ -618,11 +619,11 @@ void GMainWindow::InitializeWidgets() {
     message_label->setFrameStyle(QFrame::NoFrame);
     message_label->setContentsMargins(4, 0, 4, 0);
     message_label->setAlignment(Qt::AlignLeft);
-    statusBar()->addPermanentWidget(message_label, 1);
+    status_bar->addPermanentWidget(message_label, 1);
 
     progress_bar = new QProgressBar();
     progress_bar->hide();
-    statusBar()->addPermanentWidget(progress_bar);
+    status_bar->addPermanentWidget(progress_bar);
 
     loading_shaders_label = new QLabel();
 
@@ -654,7 +655,7 @@ void GMainWindow::InitializeWidgets() {
         label->setVisible(false);
         label->setFrameStyle(QFrame::NoFrame);
         label->setContentsMargins(4, 0, 4, 0);
-        statusBar()->addPermanentWidget(label);
+        status_bar->addPermanentWidget(label);
     }
 
     // Setup Graphics API button
@@ -665,7 +666,7 @@ void GMainWindow::InitializeWidgets() {
 
     connect(graphics_api_button, &QPushButton::clicked, this, [this] { UpdateAPIIndicator(true); });
 
-    statusBar()->insertPermanentWidget(0, graphics_api_button);
+    status_bar->insertPermanentWidget(0, graphics_api_button);
 
     volume_popup = new QWidget(this);
     volume_popup->setWindowFlags(Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::Popup);
@@ -693,33 +694,35 @@ void GMainWindow::InitializeWidgets() {
         UpdateVolumeUI();
         volume_popup->setVisible(!volume_popup->isVisible());
         QRect rect = volume_button->geometry();
-        QPoint bottomLeft = statusBar()->mapToGlobal(rect.topLeft());
+        QPoint bottomLeft = status_bar->mapToGlobal(rect.topLeft());
         bottomLeft.setY(bottomLeft.y() - volume_popup->geometry().height());
         volume_popup->setGeometry(QRect(bottomLeft, QSize(rect.width(), rect.height())));
     });
-    statusBar()->insertPermanentWidget(1, volume_button);
+    status_bar->insertPermanentWidget(1, volume_button);
 
-    statusBar()->addPermanentWidget(multiplayer_state->GetStatusText());
-    statusBar()->addPermanentWidget(multiplayer_state->GetStatusIcon());
+    status_bar->addPermanentWidget(multiplayer_state->GetStatusText());
+    status_bar->addPermanentWidget(multiplayer_state->GetStatusIcon());
 
     QFrame* sep = new QFrame(this);
     sep->setFrameShape(QFrame::VLine);
     sep->setFrameShadow(QFrame::Sunken);
     sep->setFixedHeight(16);
-    statusBar()->addPermanentWidget(sep);
+    status_bar->addPermanentWidget(sep);
 
     notification_led = new LedWidget();
     notification_led->setToolTip(tr("Emulated notification LED"));
-    statusBar()->addPermanentWidget(notification_led);
+    status_bar->addPermanentWidget(notification_led);
     connect(this, &GMainWindow::InfoLEDColorChanged, this, [this] {
         auto led_color = system.GetInfoLEDColor();
         notification_led->setColor(QColor(led_color.r(), led_color.g(), led_color.b()));
     });
 
-    statusBar()->setVisible(true);
+    status_bar->setVisible(true);
 
     // Removes an ugly inner border from the status bar widgets under Linux
     setStyleSheet(QStringLiteral("QStatusBar::item{border: none;}"));
+    // Also when it is in the second window
+    status_bar->setStyleSheet(QStringLiteral("QStatusBar::item{border: none;}"));
 
     QActionGroup* actionGroup_ScreenLayouts = new QActionGroup(this);
     actionGroup_ScreenLayouts->addAction(ui->action_Screen_Layout_Default);
@@ -1074,7 +1077,7 @@ void GMainWindow::RestoreUIState() {
     game_list->SetFilterVisible(ui->action_Show_Filter_Bar->isChecked());
 
     ui->action_Show_Status_Bar->setChecked(UISettings::values.show_status_bar.GetValue());
-    statusBar()->setVisible(ui->action_Show_Status_Bar->isChecked());
+    status_bar->setVisible(ui->action_Show_Status_Bar->isChecked());
 }
 
 void GMainWindow::OnAppFocusStateChanged(Qt::ApplicationState state) {
@@ -1274,7 +1277,9 @@ void GMainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Single_Window_Mode, &GMainWindow::ToggleWindowMode);
     connect_menu(ui->action_Display_Dock_Widget_Headers, &GMainWindow::OnDisplayTitleBars);
     connect_menu(ui->action_Show_Filter_Bar, &GMainWindow::OnToggleFilterBar);
-    connect(ui->action_Show_Status_Bar, &QAction::triggered, statusBar(), &QStatusBar::setVisible);
+    connect(ui->action_Show_Status_Bar, &QAction::triggered, status_bar, &QStatusBar::setVisible);
+    connect(ui->action_Show_Status_Bar, &QAction::triggered, secondary_window,
+            &GRenderWindow::OnFramebufferSizeChanged);
 
     // Multiplayer
     connect(ui->action_View_Lobby, &QAction::triggered, multiplayer_state,
@@ -1830,6 +1835,7 @@ void GMainWindow::ShutdownGame() {
     disconnect(render_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
     disconnect(secondary_window, &GRenderWindow::Closed, this, &GMainWindow::OnStopGame);
 
+    MoveStatusBar(false);
     render_window->hide();
     secondary_window->hide();
     loading_screen->hide();
@@ -2620,7 +2626,7 @@ void GMainWindow::OnCIAInstallReport(Service::AM::InstallStatus status, QString 
     QString filename = QFileInfo(filepath).fileName();
     switch (status) {
     case Service::AM::InstallStatus::Success:
-        this->statusBar()->showMessage(tr("%1 has been installed successfully.").arg(filename));
+        status_bar->showMessage(tr("%1 has been installed successfully.").arg(filename));
         break;
     case Service::AM::InstallStatus::ErrorFailedToOpenFile:
         QMessageBox::critical(this, tr("Unable to open File"),
@@ -2897,7 +2903,9 @@ void GMainWindow::ShowFullscreen() {
     if (ui->action_Single_Window_Mode->isChecked()) {
         UISettings::values.geometry = saveGeometry();
         ui->menubar->hide();
-        statusBar()->hide();
+        if (!status_bar_moved) {
+            status_bar->hide();
+        }
 #ifdef NEEDS_ROUND_CORNERS_FIX
         WindowCornerManager::instance().blockRoundedCorners(this, true);
 #endif
@@ -2913,7 +2921,7 @@ void GMainWindow::ShowFullscreen() {
 
 void GMainWindow::HideFullscreen() {
     if (ui->action_Single_Window_Mode->isChecked()) {
-        statusBar()->setVisible(ui->action_Show_Status_Bar->isChecked());
+        status_bar->setVisible(ui->action_Show_Status_Bar->isChecked());
         ui->menubar->show();
 #ifdef NEEDS_ROUND_CORNERS_FIX
         WindowCornerManager::instance().blockRoundedCorners(this, false);
@@ -2953,11 +2961,43 @@ void GMainWindow::ToggleWindowMode() {
     }
 }
 
+void GMainWindow::MoveStatusBar(bool to_second_window) {
+    if (to_second_window == status_bar_moved) {
+        return;
+    }
+    status_bar_moved = to_second_window;
+    if (to_second_window) {
+        // The main window drops the bar when it gets another parent
+        secondary_window->SetBottomBar(status_bar);
+    } else {
+        secondary_window->SetBottomBar(nullptr);
+        setStatusBar(status_bar);
+        multiplayer_state->GetStatusText()->setVisible(true);
+    }
+    // A widget is hidden when its parent changes
+    status_bar->setVisible(ui->action_Show_Status_Bar->isChecked() &&
+                           (to_second_window || !isFullScreen()));
+    secondary_window->OnFramebufferSizeChanged();
+}
+
+void GMainWindow::FitStatusBar() {
+    if (!status_bar_moved) {
+        return;
+    }
+    // The text about the room is long, only its icon is shown if the window is too narrow for it
+    QLabel* const room_text = multiplayer_state->GetStatusText();
+    const int text_width = room_text->isHidden() ? room_text->sizeHint().width() + 8 : 0;
+    room_text->setVisible(status_bar->sizeHint().width() + text_width <= secondary_window->width());
+}
+
 void GMainWindow::UpdateSecondaryWindowVisibility() {
     if (!emulation_running) {
         return;
     }
-    if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows) {
+    const bool is_separate =
+        Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
+    MoveStatusBar(is_separate && UISettings::values.status_bar_on_second_window.GetValue());
+    if (is_separate) {
         secondary_window->restoreGeometry(UISettings::values.secondarywindow_geometry);
         secondary_window->show();
     } else {
@@ -3889,6 +3929,7 @@ void GMainWindow::UpdateStatusBar() {
         status_bar_update_timer.stop();
         return;
     }
+    FitStatusBar();
 
     // MH4G Ver3.0 (online build): the state of this install
     {

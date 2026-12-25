@@ -34,6 +34,7 @@
 class AboutDialog;
 class QtConfig;
 class ClickableLabel;
+class QStatusBar;
 class EmuThread;
 class GameList;
 enum class GameListOpenTarget;
@@ -304,6 +305,9 @@ private slots:
     void ReloadTurbo();
     void AdjustSpeedLimit(bool increase);
     void UpdateSecondaryWindowVisibility();
+    /// Shows the status bar in the second window or in the main window
+    void MoveStatusBar(bool to_second_window);
+    void FitStatusBar();
     void ToggleScreenLayout();
     void OnSwapScreens();
     void OnRotateScreens();
@@ -379,6 +383,8 @@ private:
     LoadingScreen* loading_screen;
 
     // Status bar elements
+    QStatusBar* status_bar = nullptr; ///< Not statusBar(), as it may be in the second window
+    bool status_bar_moved = false;
     QProgressBar* progress_bar = nullptr;
     QLabel* message_label = nullptr;
     bool show_artic_label = false;

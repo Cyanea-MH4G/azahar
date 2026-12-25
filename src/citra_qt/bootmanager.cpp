@@ -2,12 +2,13 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <thread>
 #include <QApplication>
-#include <QHBoxLayout>
+#include <QBoxLayout>
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QPainter>
@@ -509,8 +510,9 @@ GRenderWindow::GRenderWindow(QWidget* parent_, EmuThread* emu_thread_, Core::Sys
     : QWidget(parent_), EmuWindow(is_secondary_), emu_thread(emu_thread_), system{system_} {
 
     setAttribute(Qt::WA_AcceptTouchEvents);
-    auto layout = new QHBoxLayout(this);
+    auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
     setLayout(layout);
 
     this->setMouseTracking(true);
@@ -548,7 +550,10 @@ void GRenderWindow::OnFramebufferSizeChanged() {
     // framebuffer size
     const qreal pixel_ratio = windowPixelRatio();
     const u32 width = static_cast<u32>(this->width() * pixel_ratio);
-    const u32 height = static_cast<u32>(this->height() * pixel_ratio);
+    // A resize event comes before the layout is updated, so the child may still have the old size
+    const int bar_height =
+        bottom_bar && !bottom_bar->isHidden() ? bottom_bar->sizeHint().height() : 0;
+    const u32 height = static_cast<u32>(std::max(this->height() - bar_height, 1) * pixel_ratio);
     UpdateCurrentFramebufferLayout(width, height);
 }
 
@@ -593,6 +598,16 @@ void GRenderWindow::PaintImage(QWidget& widget) {
     } else {
         front_image.setDevicePixelRatio(1.0);
         painter.drawImage(widget.rect(), front_image);
+    }
+}
+
+void GRenderWindow::SetBottomBar(QWidget* bar) {
+    if (bottom_bar) {
+        layout()->removeWidget(bottom_bar);
+    }
+    bottom_bar = bar;
+    if (bar) {
+        layout()->addWidget(bar);
     }
 }
 
@@ -806,7 +821,8 @@ bool GRenderWindow::InitRenderTarget() {
 
     child_widget->resize(Core::kScreenTopWidth, Core::kScreenTopHeight + Core::kScreenBottomHeight);
 
-    layout()->addWidget(child_widget);
+    // Above the bottom bar, and with all of the space the bar does not need
+    static_cast<QBoxLayout*>(layout())->insertWidget(0, child_widget, 1);
     // Reset minimum required size to avoid resizing issues on the main window after restarting.
     setMinimumSize(1, 1);
 

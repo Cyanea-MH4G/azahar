@@ -135,6 +135,10 @@ public:
     }
     void PresentImage(const u8* pixels, u32 width, u32 height, bool is_rgba) override;
 
+    /// Puts a widget below the screen, or stops using it (nullptr). It is up to the caller to show
+    /// it, to call OnFramebufferSizeChanged then, and to give it a new parent afterwards.
+    void SetBottomBar(QWidget* bar);
+
     /// Draws the last image given to PresentImage to the widget
     void PaintImage(QWidget& widget);
 
@@ -210,6 +214,7 @@ private:
 #endif
 
     QWidget* child_widget = nullptr;
+    QWidget* bottom_bar = nullptr;
 
     EmuThread* emu_thread;
     Core::System& system;

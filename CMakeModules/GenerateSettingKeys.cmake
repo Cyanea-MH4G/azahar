@@ -246,6 +246,7 @@ if (ENABLE_QT)
         "displayTitleBars"
         "showFilterBar"
         "showStatusBar"
+        "status_bar_on_second_window"
         "show_advanced_frametime_info"
         "confirmClose"
         "saveStateWarning"

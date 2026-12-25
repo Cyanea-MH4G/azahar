@@ -83,6 +83,9 @@ struct Values {
     Settings::Setting<bool> display_titlebar{true, Settings::Keys::displayTitleBars};
     Settings::Setting<bool> show_filter_bar{true, Settings::Keys::showFilterBar};
     Settings::Setting<bool> show_status_bar{true, Settings::Keys::showStatusBar};
+    // Separate windows: show the status bar in the second window (config file only)
+    Settings::Setting<bool> status_bar_on_second_window{
+        true, Settings::Keys::status_bar_on_second_window};
     Settings::Setting<bool> show_advanced_frametime_info{
         false, Settings::Keys::show_advanced_frametime_info};
 
