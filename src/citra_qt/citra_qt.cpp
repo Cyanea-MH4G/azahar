@@ -2883,7 +2883,8 @@ void GMainWindow::ToggleFullscreen() {
     }
 }
 
-// The graphics driver shows a window that covers the monitor exactly without the windows on top of it
+// The graphics driver shows a window that covers the monitor exactly without the windows on top of
+// it
 static void PrepareFullscreen([[maybe_unused]] QWidget* widget) {
 #ifdef _WIN32
     if (QWindow* window = widget->windowHandle()) {
