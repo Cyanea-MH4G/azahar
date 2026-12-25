@@ -42,6 +42,10 @@ class DLP_SRVR;
 
 namespace Service::NWM {
 
+/// Whether the application is using local wireless (nwm::UDS is initialized: searching for, hosting
+/// or in a network). The state of UDS is not part of the save states.
+bool IsLocalWirelessInUse();
+
 enum class ResultStatus {
     ResultSuccess = 0,
     BindError_ArgsZero,

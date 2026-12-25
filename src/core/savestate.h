@@ -28,4 +28,7 @@ std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 movie_id);
 
 SaveStateInfo GetSaveStateInfo(u64 program_id, u64 movie_id, u32 slot);
 
+/// Save states are off while the application uses local wireless in a multiplayer room.
+bool IsSaveStateBlockedByMultiplayer();
+
 } // namespace Core

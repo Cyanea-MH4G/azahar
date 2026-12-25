@@ -39,6 +39,7 @@
 #include "core/hle/kernel/ipc_debugger/recorder.h"
 #include "core/hle/kernel/kernel.h"
 #include "core/hle/kernel/process.h"
+#include "core/hle/kernel/shared_page.h"
 #include "core/hle/kernel/thread.h"
 #include "core/hle/service/apt/applet_manager.h"
 #include "core/hle/service/apt/apt.h"
@@ -154,6 +155,10 @@ System::ResultStatus System::RunLoop(bool tight_loop) {
     case Signal::Shutdown:
         return ResultStatus::ShutdownRequested;
     case Signal::Load: {
+        if (IsSaveStateBlockedByMultiplayer()) {
+            LOG_INFO(Core, "Save state load ignored: local wireless is in use in a room");
+            break;
+        }
         if (save_state_request_status != SaveStateStatus::NONE) {
             LOG_ERROR(Core, "A pending save state operation has not finished yet");
             status_details = "A pending save state operation has not finished yet";
@@ -179,6 +184,10 @@ System::ResultStatus System::RunLoop(bool tight_loop) {
         break;
     }
     case Signal::Save: {
+        if (IsSaveStateBlockedByMultiplayer()) {
+            LOG_INFO(Core, "Save state save ignored: local wireless is in use in a room");
+            break;
+        }
         if (save_state_request_status != SaveStateStatus::NONE) {
             LOG_ERROR(Core, "A pending save state operation has not finished yet");
             status_details = "A pending save state operation has not finished yet";
@@ -839,7 +848,8 @@ void System::Shutdown(bool is_deserializing) {
         video_dumper->StopDumping();
     }
 
-    if (auto room_member = Network::GetRoomMember().lock()) {
+    // A save state load keeps running the same title: the room goes on showing it
+    if (auto room_member = Network::GetRoomMember().lock(); room_member && !is_deserializing) {
         Network::GameInfo game_info{};
         room_member->SendGameInfo(game_info);
     }
@@ -1060,6 +1070,12 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
                 custom_tex_manager->Reset();
             }
             custom_tex_manager->FindCustomTextures();
+        }
+
+        // The MAC address in the shared page is the one of the time of the save
+        if (auto room_member = Network::GetRoomMember().lock();
+            room_member && room_member->IsConnected()) {
+            kernel->GetSharedPageHandler().SetMacAddress(room_member->GetMacAddress());
         }
 
         // The title lists and bundles of AM are not saved, they come from the host files.

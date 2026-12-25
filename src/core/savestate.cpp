@@ -13,6 +13,7 @@
 #include "common/swap.h"
 #include "common/zstd_compression.h"
 #include "core/core.h"
+#include "core/hle/service/nwm/nwm_uds.h"
 #include "core/loader/loader.h"
 #include "core/movie.h"
 #include "core/savestate.h"
@@ -37,6 +38,11 @@ static_assert(sizeof(CSTHeader) == 256, "CSTHeader should be 256 bytes");
 #pragma pack(pop)
 
 constexpr std::array<u8, 4> header_magic_bytes{{'C', 'S', 'T', 0x1B}};
+
+bool IsSaveStateBlockedByMultiplayer() {
+    const auto room_member = Network::GetRoomMember().lock();
+    return room_member && room_member->IsConnected() && Service::NWM::IsLocalWirelessInUse();
+}
 
 static std::string GetSaveStatePath(u64 program_id, u64 movie_id, u32 slot) {
     if (movie_id) {
@@ -201,8 +207,8 @@ void System::LoadState(u32 slot) {
                                      "loader (Artic Base)");
         }
     }
-    auto room_member = Network::GetRoomMember().lock();
-    if (room_member && room_member->IsConnected()) {
+    // Being in a room is fine as long as the application does not use local wireless
+    if (IsSaveStateBlockedByMultiplayer()) {
         throw std::runtime_error("Unable to load while connected to multiplayer");
     }
 

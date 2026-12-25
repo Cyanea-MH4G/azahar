@@ -77,6 +77,13 @@ std::list<Network::WifiPacket> NWM_UDS::GetReceivedBeacons(const MacAddress& sen
     return std::move(received_beacons);
 }
 
+// True between Initialize and Shutdown of nwm::UDS, for the frontends' threads.
+static std::atomic<bool> uds_in_use{false};
+
+bool IsLocalWirelessInUse() {
+    return uds_in_use;
+}
+
 /// Sends a WifiPacket to the room we're currently connected to.
 void SendPacket(Network::WifiPacket& packet) {
     if (auto room_member = Network::GetRoomMember().lock()) {
@@ -598,6 +605,7 @@ boost::optional<Network::MacAddress> NWM_UDS::GetNodeMacAddress(u16 dest_node_id
 
 void NWM_UDS::ShutdownHLE() {
     initialized = false;
+    uds_in_use = false;
 
     for (auto& bind_node : channel_data) {
         SignalEventAsync(bind_node.second.event);
@@ -698,6 +706,7 @@ ResultVal<std::shared_ptr<Kernel::Event>> NWM_UDS::Initialize(
 
     current_node = node;
     initialized = true;
+    uds_in_use = true;
 
     recv_buffer_memory = std::move(sharedmem);
     ASSERT_MSG(recv_buffer_memory->GetSize() == sharedmem_size, "Invalid shared memory size.");
@@ -1731,6 +1740,7 @@ NWM_UDS::NWM_UDS(Core::System& system) : ServiceFramework("nwm::UDS"), system(sy
             DispatchQueuedAsyncEventSignals();
         });
 
+    uds_in_use = false; // a new service object: not initialized yet
     system.Kernel().GetSharedPageHandler().SetMacAddress(GetMacAddress());
 
     if (auto room_member = Network::GetRoomMember().lock()) {
