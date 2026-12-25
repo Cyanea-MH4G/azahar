@@ -308,8 +308,11 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
             last_secondary_frame = now;
         }
         // The swapchain is made again and again while the window is resized. Skip frames then
-        // instead of waiting for it, or the sound breaks up.
-        if (!isSecondaryWindow && full_layout.IsResizing()) {
+        // instead of waiting for it, or the sound breaks up. With separate windows the driver may
+        // also hold up the presents, which must not slow down the game.
+        const bool is_separate_windows =
+            Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows;
+        if (!isSecondaryWindow && (full_layout.IsResizing() || is_separate_windows)) {
             frame = window.TryGetRenderFrame();
             if (!frame) {
                 return;
@@ -1267,11 +1270,19 @@ void RendererVulkan::SwapBuffers() {
         render_window.SetImageMode(is_swapped);
         secondary_window->SetImageMode(!is_swapped);
 
-        isSecondaryWindow = false; // Neither limited nor skipped
+        isSecondaryWindow = false; // Not limited
         if (is_swapped) {
+#ifndef HAVE_LIBRETRO
+            main_present_window.ReleaseSwapchain();
+#endif
             RenderToWindow(get_secondary_present_window(),
                            full_layout.Update(secondary_window, secondary_layout), false, true);
         } else {
+#ifndef HAVE_LIBRETRO
+            if (secondary_present_window_ptr) {
+                secondary_present_window_ptr->ReleaseSwapchain();
+            }
+#endif
             RenderToWindow(main_present_window, full_layout.Update(&render_window, layout), false,
                            true);
         }

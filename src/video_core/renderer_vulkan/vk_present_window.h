@@ -48,6 +48,10 @@ public:
     /// Waits for all queued frames to finish presenting.
     void WaitPresent();
 
+    /// Destroys the swapchain until the next present. For a window that is not presented to, as its
+    /// swapchain could slow down the presents of another window.
+    void ReleaseSwapchain();
+
     /// Returns the last used render frame.
     Frame* GetRenderFrame();
 
@@ -125,7 +129,9 @@ private:
         double sum_squares{};
         double present_sum_ms{};
         double present_max_ms{};
+        double acquire_sum_ms{};
     } present_stats;
+    bool is_swapchain_released{};
 };
 
 } // namespace Vulkan

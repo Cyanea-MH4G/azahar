@@ -309,6 +309,7 @@ Frame* PresentWindow::TryGetRenderFrame() {
 }
 
 void PresentWindow::Present(Frame* frame) {
+    is_swapchain_released = false;
     if (!use_present_thread) {
         scheduler.WaitWorker();
         CopyToSwapchain(frame);
@@ -338,6 +339,22 @@ void PresentWindow::WaitPresent() {
     // To ensure that frame has been presented as well take hold of the swapchain
     // mutex.
     std::scoped_lock swapchain_lock{swapchain_mutex};
+}
+
+void PresentWindow::ReleaseSwapchain() {
+    if (is_swapchain_released) {
+        return;
+    }
+    is_swapchain_released = true;
+
+    // A present may still be on its way to the present thread
+    scheduler.DispatchWork();
+    scheduler.WaitWorker();
+    WaitPresent();
+
+    std::scoped_lock lock{swapchain_mutex, window_queue_mutex};
+    window_queue.waitIdle();
+    swapchain.Release();
 }
 
 void PresentWindow::PresentThread(std::stop_token token) {
@@ -421,9 +438,13 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
     }
 #endif
 
+    const auto acquire_start = std::chrono::steady_clock::now();
     while (!swapchain.AcquireNextImage()) {
         recreate_swapchain();
     }
+    present_stats.acquire_sum_ms +=
+        std::chrono::duration<double, std::milli>{std::chrono::steady_clock::now() - acquire_start}
+            .count();
 
     const vk::Image swapchain_image = swapchain.Image();
 
@@ -585,9 +606,11 @@ void PresentWindow::UpdatePresentStats(bool is_paced,
         std::sqrt(std::max(stats.sum_squares / stats.count - mean * mean, 0.0));
     LOG_INFO(Render_Vulkan,
              "Presents of window {}: {} frames, {} held, interval {:.3f} ms, deviation "
-             "{:.3f} ms, {} changed by over 2 ms, present call {:.3f} ms (max {:.3f})",
+             "{:.3f} ms, {} changed by over 2 ms, present call {:.3f} ms (max {:.3f}), acquire "
+             "{:.3f} ms",
              window_index, stats.count, stats.paced, mean, deviation, stats.uneven,
-             stats.present_sum_ms / stats.count, stats.present_max_ms);
+             stats.present_sum_ms / stats.count, stats.present_max_ms,
+             stats.acquire_sum_ms / stats.count);
     stats = {.last_time = present_start, .last_interval_ms = interval_ms};
 }
 

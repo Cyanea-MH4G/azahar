@@ -100,6 +100,10 @@ void Swapchain::Create(u32 width_, u32 height_, vk::SurfaceKHR surface_, bool lo
 
     SetupImages();
     RefreshSemaphores();
+
+    LOG_INFO(Render_Vulkan, "Swapchain: {}x{}, {} images, {}, exclusive fullscreen {}",
+             extent.width, extent.height, image_count, vk::to_string(present_mode),
+             disallow_exclusive ? "disallowed" : "left to the driver");
 }
 
 bool Swapchain::AcquireNextImage() {
@@ -276,12 +280,19 @@ void Swapchain::Destroy() {
         device.destroySwapchainKHR(swapchain);
         swapchain = VK_NULL_HANDLE;
     }
-    for (u32 i = 0; i < image_count; i++) {
-        device.destroySemaphore(image_acquired[i]);
-        device.destroySemaphore(present_ready[i]);
+    for (const vk::Semaphore semaphore : image_acquired) {
+        device.destroySemaphore(semaphore);
+    }
+    for (const vk::Semaphore semaphore : present_ready) {
+        device.destroySemaphore(semaphore);
     }
     image_acquired.clear();
     present_ready.clear();
+}
+
+void Swapchain::Release() {
+    Destroy();
+    needs_recreation = true;
 }
 
 void Swapchain::RefreshSemaphores() {
